@@ -1,10 +1,25 @@
 # 🛡️ Egress Firewall Controller
 
+![Egress Firewall Controller Banner](docs/images/banner.jpeg)
+
 **Container Egress Firewall & Telemetry Controller** — dynamic `iptables` rule management, real-time traffic monitoring via `NFLOG`, DNS mismatch detection, and a secure web panel backed by SQLite.
 
 ![Go](https://img.shields.io/badge/Go-1.23-00ADD8?style=flat-square&logo=go)
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker)
 ![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57?style=flat-square&logo=sqlite)
+
+---
+
+## 🎯 The Problem
+
+When running third-party Docker images, custom ERP modules, or untrusted microservices, containers often have unrestricted outbound (egress) access to the internet by default. Securing this traffic usually forces DevOps teams into painful trade-offs:
+
+* **High Risk of Data Exfiltration & Supply-Chain Attacks:** A compromised package or telemetry script inside a container can silently communicate with external C2 servers or unauthorized endpoints.
+* **Complex Manual `iptables` Rules:** Writing and maintaining raw host-level `iptables` / `DOCKER-USER` chains is error-prone, especially when rules must target dynamic domain names rather than static IPs.
+* **Blind Spots in Outbound Traffic:** Standard Docker networking provides no built-in visibility into *which* external domains or IPs a container is trying to reach, or why a connection was dropped.
+* **Image Modification Overhead:** Injecting proxies or firewall tools directly into existing application containers bloats images and complicates upgrades.
+
+**Egress Firewall Controller** solves this by acting as a lightweight, zero-intrusion network sidecar (`network_mode: "service:egress_fw"`), combining dynamic kernel-level `iptables` enforcement, real-time `NFLOG` packet telemetry, automatic DNS resolution, and an intuitive web dashboard—without touching a single line of your application code.
 
 ---
 
@@ -22,6 +37,14 @@
 | 🔄 **Auto DNS Sync**          | Periodic domain IP refresh (every 10 min)               |
 | 🚫 **Anti Brute-Force**       | IP ban after 4 failed login attempts                    |
 | 🔒 **IPv6 Blocking**          | ip6tables enforcement in Strict mode                    |
+
+---
+
+## 📋 Prerequisites
+
+* **Host OS:** Linux host with Netfilter / `iptables` and `NFLOG` kernel modules (`nfnetlink_log`, `xt_NFLOG`) enabled. *(Note: Docker Desktop on macOS/Windows uses a lightweight VM kernel that may lack full `NFLOG` netlink socket support).*
+* **Docker & Docker Compose:** Docker Engine 20.10+ and Docker Compose v2+.
+* **Capabilities:** The firewall container requires `NET_ADMIN` capability to manage `iptables` chains inside its shared network namespace.
 
 ---
 
@@ -205,7 +228,66 @@
 
 ---
 
-## 📦 docker-compose.test.yml Explained
+## 📦 Production Deployment (`docker-compose.yml`)
+
+To protect any existing application stack (e.g., Odoo, web apps, background workers), attach them to the firewall container's network namespace using `network_mode: "service:egress_fw"` and expose application ports on the `egress_fw` service:
+
+```yaml
+version: "3.8"
+
+services:
+  egress_fw:
+    build: .
+    container_name: egress_fw
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    environment:
+      FW_DATA_PATH: /data/egress.db
+      FW_ADMIN_USER: admin
+      FW_ADMIN_PASS_FILE: /run/secrets/fw_admin_pass
+      FW_ALLOWED_IPS: "127.0.0.1/32,172.16.0.0/12,10.0.0.0/8"
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+    ports:
+      - "127.0.0.1:9090:9090"            # Admin Web Panel & API
+      - "8069:8069"                      # Expose protected app ports here
+    volumes:
+      - fw_data:/data
+    secrets:
+      - fw_admin_pass
+    networks:
+      - app_net
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  odoo_web:
+    image: odoo:17.0
+    container_name: odoo_web
+    network_mode: "service:egress_fw"    # Routes all traffic through egress_fw
+    depends_on:
+      - egress_fw
+    restart: unless-stopped
+
+secrets:
+  fw_admin_pass:
+    file: ./secrets/fw_admin_pass.txt
+
+networks:
+  app_net:
+    driver: bridge
+
+volumes:
+  fw_data:
+```
+
+> 💡 **DNS Tip:** Because protected containers share `egress_fw`'s network namespace, configuring explicit upstream `dns:` servers (such as `1.1.1.1` or `8.8.8.8`) on `egress_fw` ensures DNS queries pass cleanly through port `53` and get logged in `NFLOG` telemetry.
+
+---
+
+## 🧪 Test Environment (`docker-compose.test.yml` Explained)
 
 The test environment simulates the production setup with two containers sharing a network namespace:
 
@@ -301,6 +383,8 @@ volumes:
 
 ## 🖥️ Web Panel Features
 
+> *Note: The embedded web UI currently features a Persian RTL interface (`web/index.html`), while the REST API and backend logs are in English.*
+
 ### Dashboard (Home)
 - **Statistics cards** — Active rules count, dropped packets, banned IPs, system mode
 - **Quick controls** — Switch between Strict / Bypass / Disabled modes
@@ -321,11 +405,11 @@ volumes:
 **Batch Add Example:**
 ```
 # Textarea input (one per line):
-api.sms.ir
-parspack.com
+yoursite.com
+sample.com
 8.8.8.8
 # This comment line is ignored
-185.143.232.0/24
+25.12.11.0/24
 
 # Port field: 80,443
 # Result: 5 rules created, each with ports 80 and 443, all enabled
@@ -368,126 +452,7 @@ parspack.com
 
 ---
 
-## 🐳 Production Docker Compose Setup
-
-### Basic Setup
-
-```yaml
-version: "3.8"
-
-services:
-  egress_fw:
-    build: .
-    container_name: egress_fw
-    restart: unless-stopped
-    cap_add:
-      - NET_ADMIN                        # Required for iptables
-    environment:
-      FW_DATA_PATH: /data/egress.db
-      FW_ADMIN_USER: admin
-      FW_ADMIN_PASS: "YourStrongPassword123!"
-      FW_ALLOWED_IPS: "127.0.0.1/32,172.16.0.0/12,10.0.0.0/8"
-    ports:
-      - "9090:9090"
-    volumes:
-      - egress_data:/data
-    networks:
-      - egress_net
-    read_only: true
-    tmpfs:
-      - /tmp
-
-  # ─── Application containers with controlled outbound traffic ───
-  odoo_web:
-    image: odoo:17
-    network_mode: "service:egress_fw"    # ← All traffic goes through firewall
-    depends_on:
-      - egress_fw
-    volumes:
-      - odoo_web_data:/var/lib/odoo
-
-  odoo_cron:
-    image: odoo:17
-    network_mode: "service:egress_fw"    # ← Same firewall rules
-    depends_on:
-      - egress_fw
-
-  # ─── Uncontrolled containers (normal network) ───
-  nginx:
-    image: nginx:alpine
-    ports:
-      - "80:80"
-      - "443:443"
-    networks:
-      - egress_net                       # ← Normal network, not controlled
-
-networks:
-  egress_net:
-    driver: bridge
-
-volumes:
-  egress_data:
-  odoo_web_data:
-```
-
-### Network Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    egress_net (Bridge Network)                  │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │  🔥 egress_fw                                             │  │
-│  │  eth0: 172.x.x.2    :9090                                 │  │
-│  │  ┌──────────────┐  ┌───────────────────┐  ┌───────────┐   │  │
-│  │  │ Go App       │  │ iptables          │  │ Web Panel │   │  │
-│  │  │ (Controller) │─▶│ EGRESS_CTRL       │  │ :9090     │   │  │
-│  │  └──────────────┘  └────────┬──────────┘  └───────────┘   │  │
-│  └─────────────────────────────┼─────────────────────────────┘  │
-│                                │                                │
-│           ┌────────────────────┼──────────────────┐             │
-│           │                    │                  │             │
-│  ┌────────┴───────┐  ┌────────┴───────┐  ┌────────┴───────┐     │
-│  │ Protected      │  │ Protected      │  │ Protected      │     │
-│  │ (network_mode: │  │ (network_mode: │  │ (network_mode: │     │
-│  │  service:      │  │  service:      │  │  service:      │     │
-│  │  egress_fw)    │  │  egress_fw)    │  │  egress_fw)    │     │
-│  │                │  │                │  │                │     │
-│  │ ┌────────────┐ │  │ ┌────────────┐ │  │ ┌────────────┐ │     │
-│  │ │ Odoo Web   │ │  │ │ Odoo Cron  │ │  │ │ Other Apps │ │     │
-│  │ └────────────┘ │  │ └────────────┘ │  │ └────────────┘ │     │
-│  └────────────────┘  └────────────────┘  └────────────────┘     │
-│           │                    │                    │           │
-│           └────────────────────┼────────────────────┘           │
-│                                │                                │
-│                        All outbound traffic                     │
-│                        goes through firewall                    │
-│                                │                                │
-│                                ▼                                │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │  Unprotected (normal network, NOT controlled)            │   │
-│  │  ┌────────────┐  ┌────────────┐  ┌────────────┐          │   │
-│  │  │ Nginx      │  │ PostgreSQL │  │ Redis      │          │   │
-│  │  │ :80, :443  │  │ internal   │  │ internal   │          │   │
-│  │  └────────────┘  └────────────┘  └────────────┘          │   │
-│  └──────────────────────────────────────────────────────────┘   │
-│                                │                                │
-└────────────────────────────────┼────────────────────────────────┘
-                                 │
-                                 ▼
-                          🌐 Internet
-```
-
-### Container Configuration Guide
-
-| Container Type | Network Config | Outbound Traffic |
-|---|---|---|
-| **Firewall** (`egress_fw`) | `networks: [egress_net]` | Controlled (self) |
-| **Protected** (Odoo, apps) | `network_mode: "service:egress_fw"` | ✅ Controlled by firewall |
-| **Unprotected** (Nginx, DB) | `networks: [egress_net]` | ❌ Not controlled |
-| **Internal only** (Redis, DB) | `networks: [egress_net]` + no `ports` | Blocked externally |
-
-### Step-by-Step Setup
+## 🚀 Step-by-Step Setup
 
 **1. Create the project:**
 ```bash
@@ -511,8 +476,7 @@ open http://127.0.0.1:9090
 
 # Add rules for required services (batch):
 # Textarea:
-#   api.sms.ir
-#   parspack.com
+#   sample.com
 #   registry.odoo.com
 # Ports: 443
 ```
@@ -528,7 +492,7 @@ docker compose up -d
 docker exec egress_fw iptables -L EGRESS_CTRL -n -v
 
 # Test from protected container
-docker exec odoo_web curl -I https://api.sms.ir
+docker exec odoo_web curl -I https://sample.com
 
 # Check telemetry
 curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:9090/api/v1/logs
@@ -549,6 +513,7 @@ curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:9090/api/v1/logs
 ### Docker Secrets (Recommended)
 
 ```bash
+mkdir -p ./secrets
 echo "YourStrongPassword123!" > ./secrets/fw_admin_pass.txt
 ```
 
@@ -607,6 +572,8 @@ EGRESS_CTRL Chain:
 │       └── login.go                Login page
 ├── web/index.html                  Dashboard (embedded)
 ├── docs/
+│   ├── images/
+│   │   └── banner.png              Architecture & overview banner
 │   ├── DOCKER_GUIDE.md             Docker deployment guide
 │   └── API_GUIDE.md                API & panel user guide
 ├── scripts/
