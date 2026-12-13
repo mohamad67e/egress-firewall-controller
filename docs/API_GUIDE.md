@@ -1,218 +1,217 @@
-# راهنمای API و پنل کاربری — Egress Firewall Controller
+# API & User Panel Guide — Egress Firewall Controller
 
-## فهرست مطالب
-1. [ورود به پنل](#1-ورود-به-پنل)
-2. [داشبورد](#2-داشبورد)
-3. [مدیریت قوانین](#3-مدیریت-قوانین)
-4. [افزودن گروهی (Batch)](#4-افزودن-گروهی)
-5. [تله‌متری](#5-تله‌متری)
-6. [تست اتصال](#6-تست-اتصال)
-7. [امنیت](#7-امنیت)
+## Table of Contents
+1. [Panel Login](#1-panel-login)
+2. [Dashboard](#2-dashboard)
+3. [Rules Management](#3-rules-management)
+4. [Batch Add](#4-batch-add)
+5. [Telemetry](#5-telemetry)
+6. [Connection Test](#6-connection-test)
+7. [Security](#7-security)
 8. [REST API](#8-rest-api)
-9. [نمونه‌های curl](#9-نمونه‌های-curl)
+9. [curl Examples](#9-curl-examples)
 
 ---
 
-## 1. ورود به پنل
+## 1. Panel Login
 
-آدرس: `http://<IP-SERVER>:9090`
+URL: `http://<SERVER-IP>:9090`
 
-| فیلد | مقدار پیش‌فرض |
+| Field | Default Value |
 |---|---|
-| نام کاربری | `admin` |
-| رمز عبور | `TestPass123!` (در محیط تست) |
+| Username | `admin` |
+| Password | `TestPass123!` (test environment) |
 
-**نکات امنیتی:**
-- بعد از **۴ تلاش ناموفق**، IP شما **۳۰ دقیقه** مسدود می‌شود
-- نشست (Session) بعد از **۲ ساعت** منقضی می‌شود
-- رمز عبور را از تب **تنظیمات** تغییر دهید
+**Security Notes:**
+- After **4 failed attempts**, your IP is banned for **30 minutes**
+- Session expires after **2 hours**
+- Change password from the **Settings** tab
 
 ---
 
-## 2. داشبورد
+## 2. Dashboard
 
-در صفحه اصلی ۴ کارت آماری مشاهده می‌کنید:
+On the main page, 4 statistics cards are displayed:
 
-| کارت | توضیح |
+| Card | Description |
 |---|---|
-| **قوانین فعال** | تعداد قوانین فعال |
-| **بسته‌های مسدودشده** | تعداد DROP در تله‌متری |
-| **IPهای مسدود** | IPهای بن شده توسط Anti Brute-Force |
-| **وضعیت سیستم** | حالت فعلی (Strict / Bypass / Disabled) |
+| **Active Rules** | Number of active rules |
+| **Dropped Packets** | DROP count in telemetry |
+| **Banned IPs** | IPs banned by Anti Brute-Force |
+| **System Status** | Current mode (Strict / Bypass / Disabled) |
 
-### کنترل سریع
-- 🟢 **فعال‌سازی قوانین** — حالت Strict (فقط لیست سفید)
-- 🟡 **باز موقت** — حالت Bypass با تایمر ۱۵ دقیقه
-- 🔴 **غیرفعال‌سازی** — عبور آزاد تمام ترافیک
-- 🔄 **همگام‌سازی DNS** — به‌روزرسانی IP دامنه‌ها
+### Quick Controls
+- **Enable Rules (Strict)** — Strict mode (whitelist only)
+- **Temporary Bypass** — Bypass mode with 15-minute timer
+- **Disable** — Free pass all traffic
+- **Sync DNS** — Refresh domain IPs
 
 ---
 
-## 3. مدیریت قوانین
+## 3. Rules Management
 
-### افزودن قانون تکی
-1. به تب **قوانین لیست سفید** بروید
-2. فیلدها را پر کنید:
-   - **عنوان:** نام توصیفی (مثلاً "درگاه پرداخت")
-   - **مقصد:** دامنه (`api.sms.ir`)، IP (`1.2.3.4`) یا CIDR (`185.143.232.0/24`)
-   - **پروتکل:** TCP / UDP / ICMP / ALL
-   - **پورت:** `443` یا `80,443` یا `8000:8010`
-3. دکمه **افزودن** را بزنید
+### Add Single Rule
+1. Go to the **Whitelist Rules** tab
+2. Fill in the fields:
+   - **Name:** Descriptive name (e.g. "Payment Gateway")
+   - **Destination:** domain (`api.sms.ir`), IP (`1.2.3.4`) or CIDR (`185.143.232.0/24`)
+   - **Protocol:** TCP / UDP / ICMP / ALL
+   - **Port:** `443` or `80,443` or `8000:8010`
+3. Click the **Add** button
 
-### ویرایش قانون
-- دکمه ✏️ کنار هر قانون → Modal ویرایش باز می‌شود
-- فیلدها را تغییر دهید و **ذخیره تغییرات** را بزنید
+### Edit Rule
+- Click the pencil icon next to any rule → Edit modal opens
+- Modify fields and click **Save Changes**
 
-### فعال/غیرفعال کردن
-- **Toggle** کنار هر قانون: سبز = فعال، خاکستری = غیرفعال
+### Enable/Disable
+- **Toggle** next to each rule: Green = active, Gray = inactive
 
-### حذف قانون
-- دکمه 🗑️ کنار هر قانون
+### Delete Rule
+- Click the trash icon next to any rule
 
 ### Export / Import
-- **📥 Export:** دانلود فایل JSON قوانین
-- **📤 Import:** بازیابی قوانین از فایل JSON
+- **Export:** Download all rules as JSON file
+- **Import:** Restore rules from JSON file
 
 ---
 
-## 4. افزودن گروهی (Batch)
+## 4. Batch Add
 
-در تب **قوانین**، بخش **افزودن گروهی** را پیدا کنید.
+In the **Whitelist Rules** tab, find the **Batch Add Rules** section.
 
-### نحوه استفاده
-1. در textarea، هر خط یک دامنه یا IP وارد کنید:
+### Usage
+1. In the textarea, enter one domain or IP per line:
 ```
 api.sms.ir
 parspack.com
-94.182.186.11
 8.8.8.8
+# This comment line is ignored
 185.143.232.0/24
-# این خط نادیده گرفته می‌شود
 ```
-2. **پروتکل** را انتخاب کنید (TCP / UDP / ICMP / ALL)
-3. **پورت‌ها** را وارد کنید: `443` یا `80,443` یا `8000:8010`
-4. دکمه **افزودن گروهی** را بزنید
+2. Select **Protocol** (TCP / UDP / ICMP / ALL)
+3. Enter **Ports**: `443` or `80,443` or `8000:8010`
+4. Click the **Batch Add** button
 
-**نتیجه:** برای هر خط، یک قانون با پورت‌های مشخص‌شده ایجاد و فعال می‌شود.
+**Result:** For each line, a rule with the specified ports is created and enabled.
 
 ---
 
-## 5. تله‌متری
+## 5. Telemetry
 
-تب **تله‌متری** نمایش‌دهنده بسته‌های شبکه ثبت‌شده است.
+The **Telemetry** tab displays recorded network packets.
 
-| ستون | توضیح |
+| Column | Description |
 |---|---|
-| **زمان** | زمان ثبت بسته |
-| **وضعیت** | `DROP` (مسدود) / `BYPASS` (عبور) / `DNS` (کوئری DNS) |
-| **مبدا** | IP و نام کانتینر مبدا |
-| **مقصد** | IP و پورت مقصد |
-| **دامنه / مغایرت** | دامنه مرتبط یا هشدار مغایرت DNS |
-| **اقدام** | دکمه‌های "باز کردن" و "به‌روزرسانی DNS" |
+| **Time** | Packet timestamp |
+| **Status** | `DROP` (blocked) / `BYPASS` (pass) / `DNS` (query) |
+| **Source** | Source IP and container name |
+| **Destination** | Destination IP and port |
+| **Domain / Mismatch** | Associated domain or DNS mismatch alert |
+| **Action** | "Allow" and "Update DNS" buttons |
 
-### دکمه‌ها
-- 🔄 **به‌روزرسانی** — بارگذاری مجدد لاگ‌ها
-- 🗑️ **پاک‌سازی** — حذف تمام لاگ‌ها
-- ⏸️ **خودکار** — روشن/خاموش کردن به‌روزرسانی خودکار (هر ۵ ثانیه)
+### Buttons
+- **Refresh** — Reload logs
+- **Clear** — Delete all logs
+- **Auto** — Toggle auto-refresh (every 5 seconds)
 
-### هشدار مغایرت DNS
-وقتی دامنه‌ای در لیست سفید IP عوض کرده باشد، هشدار قرمز نمایش داده می‌شود:
-- **به‌روزرسانی DNS:** قانون دامنه را با IP جدید به‌روز می‌کند
+### DNS Mismatch Alert
+When a whitelisted domain changes its IP, a red alert is shown:
+- **Update DNS:** Updates the domain rule with the new IP
 
 ---
 
-## 6. تست اتصال
+## 6. Connection Test
 
-تب **تست اتصال** — تست واقعی از داخل سرور:
+Real connectivity test from inside the server:
 
-| فیلد | توضیح |
+| Field | Description |
 |---|---|
-| مقصد | دامنه یا IP |
-| پروتکل | TCP / UDP |
-| پورت | پورت مقصد (پیش‌فرض: 443) |
+| Destination | Domain or IP |
+| Protocol | TCP / UDP |
+| Port | Destination port (default: 443) |
 
-نتیجه شامل: وضعیت اتصال (موفق/ناموفق)، IP متصل‌شده، و زمان پاسخ.
+Result includes: connection status (success/failure), connected IP, response time.
 
 ---
 
-## 7. امنیت
+## 7. Security
 
-### IPهای مسدودشده
-- مشاهده IPهای بن شده توسط Anti Brute-Force
-- **رفع مسدودیت:** دکمه کنار هر IP
+### Banned IPs
+- View IPs banned by Anti Brute-Force
+- **Unban:** Button next to each IP
 
-### توکن‌های API
-- ایجاد توکن با سطح دسترسی `readonly` یا `admin`
-- توکن فقط **یک‌بار** نمایش داده می‌شود — ذخیره کنید
-- استفاده: `Authorization: Bearer <TOKEN>`
+### API Tokens
+- Create tokens with `readonly` or `admin` scope
+- Token is displayed **only once** — Save it
+- Usage: `Authorization: Bearer <TOKEN>`
 
-### لاگ حسابرسی
-- رویدادهای امنیتی: ورود، خروج، تغییر قوانین، بن شدن IPها
+### Audit Log
+- Security events: login, logout, rule changes, IP bans
 
-### تغییر رمز عبور
-در تب **تنظیمات** → فرم تغییر رمز:
-- نام کاربری
-- رمز فعلی
-- رمز جدید (حداقل ۸ کاراکتر)
+### Change Password
+In the **Settings** tab:
+- Username
+- Current password
+- New password (minimum 8 characters)
 
 ---
 
 ## 8. REST API
 
-### احراز هویت
+### Authentication
 
-سه روش:
+Three methods:
 
 ```bash
-# ۱. Bearer Token (پیشنهادی)
+# 1. Bearer Token (recommended)
 curl -H "Authorization: Bearer <TOKEN>" http://127.0.0.1:9090/api/v1/status
 
-# ۲. Session Cookie (از طریق لاگین وب)
+# 2. Session Cookie (via web login)
 curl -b cookies.txt http://127.0.0.1:9090/api/v1/status
 
-# ۳. Session + CSRF (برای POST/DELETE/PUT)
+# 3. Session + CSRF (for POST/DELETE/PUT)
 curl -b cookies.txt -H "X-CSRF-Token: <CSRF>" -X POST ...
 ```
 
-### اندپوینت‌ها
+### Endpoints
 
-| متد | مسیر | توضیح |
+| Method | Path | Description |
 |---|---|---|
-| `GET` | `/api/v1/probe` | بررسی سلامت (بدون احراز هویت) |
-| `GET` | `/api/v1/status` | وضعیت کلی سیستم |
-| `POST` | `/api/v1/mode` | تغییر حالت (strict/bypass/disabled) |
-| `GET` | `/api/v1/rules` | لیست قوانین |
-| `POST` | `/api/v1/rules` | افزودن قانون |
-| `POST` | `/api/v1/rules/batch` | افزودن گروهی قوانین |
-| `PUT` | `/api/v1/rules` | ویرایش قانون |
-| `POST` | `/api/v1/rules/toggle?id=` | فعال/غیرفعال کردن قانون |
-| `DELETE` | `/api/v1/rules?id=` | حذف قانون |
-| `POST` | `/api/v1/rules/sync-dns` | همگام‌سازی DNS |
-| `GET` | `/api/v1/logs` | لاگ‌های تله‌متری |
-| `DELETE` | `/api/v1/logs` | پاک‌سازی لاگ‌ها |
-| `POST` | `/api/v1/test` | تست اتصال |
-| `GET` | `/api/v1/export` | خروجی قوانین (JSON) |
-| `POST` | `/api/v1/import` | ورود قوانین |
-| `GET` | `/api/v1/security/bans` | لیست IPهای مسدود |
-| `DELETE` | `/api/v1/security/bans/{ip}` | رفع مسدودیت |
-| `GET` | `/api/v1/security/tokens` | لیست توکن‌ها |
-| `POST` | `/api/v1/security/tokens` | ایجاد توکن |
-| `DELETE` | `/api/v1/security/tokens/{id}` | حذف توکن |
-| `POST` | `/api/v1/security/password` | تغییر رمز عبور |
-| `GET` | `/api/v1/security/audit` | لاگ حسابرسی |
+| `GET` | `/api/v1/probe` | Health check (no auth) |
+| `GET` | `/api/v1/status` | System status |
+| `POST` | `/api/v1/mode` | Change mode (strict/bypass/disabled) |
+| `GET` | `/api/v1/rules` | Rules list |
+| `POST` | `/api/v1/rules` | Add rule |
+| `POST` | `/api/v1/rules/batch` | Batch add rules |
+| `PUT` | `/api/v1/rules` | Edit rule |
+| `POST` | `/api/v1/rules/toggle?id=` | Toggle rule |
+| `DELETE` | `/api/v1/rules?id=` | Delete rule |
+| `POST` | `/api/v1/rules/sync-dns` | Sync DNS |
+| `GET` | `/api/v1/logs` | Telemetry logs |
+| `DELETE` | `/api/v1/logs` | Clear logs |
+| `POST` | `/api/v1/test` | Test connection |
+| `GET` | `/api/v1/export` | Export rules (JSON) |
+| `POST` | `/api/v1/import` | Import rules |
+| `GET` | `/api/v1/security/bans` | Banned IPs list |
+| `DELETE` | `/api/v1/security/bans/{ip}` | Unban |
+| `GET` | `/api/v1/security/tokens` | Tokens list |
+| `POST` | `/api/v1/security/tokens` | Create token |
+| `DELETE` | `/api/v1/security/tokens/{id}` | Delete token |
+| `POST` | `/api/v1/security/password` | Change password |
+| `GET` | `/api/v1/security/audit` | Audit log |
 
 ---
 
-## 9. نمونه‌های curl
+## 9. curl Examples
 
-### دریافت توکن API
+### Get API Token
 ```bash
-# لاگین و دریافت CSRF
+# Login and get CSRF
 curl -s -c cookies.txt -X POST http://127.0.0.1:9090/login \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"TestPass123!"}'
 
-# ایجاد توکن
+# Create token
 CSRF=$(grep csrf_token cookies.txt | awk '{print $NF}')
 curl -s -b cookies.txt -H "X-CSRF-Token: $CSRF" \
   -H "Content-Type: application/json" \
@@ -220,7 +219,7 @@ curl -s -b cookies.txt -H "X-CSRF-Token: $CSRF" \
   -d '{"name":"MyScript","scope":"admin"}'
 ```
 
-### افزودن قانون تکی
+### Add Single Rule
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
@@ -228,7 +227,7 @@ curl -s -H "Authorization: Bearer $TOKEN" \
   -d '{"name":"SMS Gateway","target":"api.sms.ir","protocol":"tcp","port":"443"}'
 ```
 
-### افزودن گروهی قوانین
+### Batch Add Rules
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
@@ -240,7 +239,7 @@ curl -s -H "Authorization: Bearer $TOKEN" \
   }'
 ```
 
-### تغییر حالت به Bypass
+### Change Mode to Bypass
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
@@ -248,16 +247,16 @@ curl -s -H "Authorization: Bearer $TOKEN" \
   -d '{"mode":"bypass","ttl_minutes":15}'
 ```
 
-### مشاهده لاگ‌ها
+### View Logs
 ```bash
-# همه لاگ‌ها
+# All logs
 curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:9090/api/v1/logs
 
-# فقط DROP
+# Only DROP
 curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:9090/api/v1/logs?action=DROP"
 ```
 
-### تست اتصال
+### Test Connection
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
@@ -265,7 +264,7 @@ curl -s -H "Authorization: Bearer $TOKEN" \
   -d '{"target":"api.sms.ir","port":"443","protocol":"tcp"}'
 ```
 
-### ویرایش قانون
+### Edit Rule
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
@@ -273,7 +272,7 @@ curl -s -H "Authorization: Bearer $TOKEN" \
   -d '{"id":"RULE_ID","name":"Updated","target":"api.sms.ir","protocol":"tcp","port":"443,587","enabled":true}'
 ```
 
-### رفع مسدودیت IP
+### Unban IP
 ```bash
 curl -s -H "Authorization: Bearer $TOKEN" \
   -X DELETE http://127.0.0.1:9090/api/v1/security/bans/192.168.1.100
@@ -281,9 +280,9 @@ curl -s -H "Authorization: Bearer $TOKEN" \
 
 ---
 
-## نکات مهم
+## Important Notes
 
-- **CSRF:** تمام درخواست‌های POST/DELETE/PUT با session cookie به هدر `X-CSRF-Token` نیاز دارند
-- **Rate Limit:** حداکثر ۶۰ درخواست در دقیقه برای API
-- **Brute-Force:** ۴ تلاش ناموفق → بن ۳۰ دقیقه‌ای
-- **Bearer Token:** فقط برای GET نیاز نیست CSRF داشته باشد
+- **CSRF:** All POST/DELETE/PUT requests with session cookie need `X-CSRF-Token` header
+- **Rate Limit:** Maximum 60 requests per minute for API
+- **Brute-Force:** 4 failed attempts → 30-minute ban
+- **Bearer Token:** GET requests do not need CSRF

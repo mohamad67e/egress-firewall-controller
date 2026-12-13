@@ -10,18 +10,18 @@
 
 ## ✨ Features
 
-| Feature | Description |
-|---|---|
-| 🔥 **Dynamic Firewall** | Dedicated `EGRESS_CTRL` chain on `OUTPUT` and `FORWARD` |
-| 📡 **NFLOG Telemetry** | Direct kernel packet capture (no dmesg dependency) |
-| 🔍 **DNS Mismatch Detection** | Detects IP changes for whitelisted domains |
-| 🌐 **Modern Web Panel** | Persian RTL dashboard with toasts, sidebar, stats |
-| 🔐 **Multi-Layer Security** | Session + CSRF + Bearer Token + Anti Brute-Force |
-| 💾 **SQLite Storage** | Pure-Go WAL database (no CGo) |
-| 📦 **Batch Rules** | Bulk rule creation via textarea or API |
-| 🔄 **Auto DNS Sync** | Periodic domain IP refresh (every 10 min) |
-| 🚫 **Anti Brute-Force** | IP ban after 4 failed login attempts |
-| 🔒 **IPv6 Blocking** | ip6tables enforcement in Strict mode |
+| Feature                       | Description                                             |
+|-------------------------------|---------------------------------------------------------|
+| 🔥 **Dynamic Firewall**       | Dedicated `EGRESS_CTRL` chain on `OUTPUT` and `FORWARD` |
+| 📡 **NFLOG Telemetry**        | Direct kernel packet capture (no dmesg dependency)      |
+| 🔍 **DNS Mismatch Detection** | Detects IP changes for whitelisted domains              |
+| 🌐 **Modern Web Panel**       | Persian RTL dashboard with toasts, sidebar, stats       |
+| 🔐 **Multi-Layer Security**   | Session + CSRF + Bearer Token + Anti Brute-Force        |
+| 💾 **SQLite Storage**         | Pure-Go WAL database (no CGo)                           |
+| 📦 **Batch Rules**            | Bulk rule creation via textarea or API                  |
+| 🔄 **Auto DNS Sync**          | Periodic domain IP refresh (every 10 min)               |
+| 🚫 **Anti Brute-Force**       | IP ban after 4 failed login attempts                    |
+| 🔒 **IPv6 Blocking**          | ip6tables enforcement in Strict mode                    |
 
 ---
 
@@ -30,37 +30,37 @@
 ### System Overview
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                        🖥️ Docker Host                            │
-│                                                                 │
-│  ┌───────────────────────────────────────────────────────────┐  │
-│  │              🔥 Egress Firewall Container                  │  │
-│  │                                                           │  │
+┌────────────────────────────────────────────────────────────────┐
+│                        🖥️ Docker Host                          │
+│                                                                │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │              🔥 Egress Firewall Container                │  │
+│  │                                                          │  │
 │  │   ┌─────────────┐    ┌──────────────┐    ┌────────────┐  │  │
-│  │   │ Go App      │───▶│ iptables     │───▶│ 🌐 Internet │  │  │
+│  │   │ Go App      │───▶│ iptables     │───▶│ 🌐Internet │  │  │
 │  │   │ (Controller)│    │ EGRESS_CTRL  │    └────────────┘  │  │
 │  │   └──────┬──────┘    └──────┬───────┘                    │  │
-│  │          │                  │                             │  │
+│  │          │                  │                            │  │
 │  │   ┌──────▼──────┐    ┌──────▼───────┐                    │  │
 │  │   │ SQLite      │    │ NFLOG Socket │                    │  │
 │  │   │ egress.db   │    │ Groups 100/  │                    │  │
 │  │   └─────────────┘    │ 101          │                    │  │
 │  │                      └──────────────┘                    │  │
-│  │   ┌─────────────┐                                       │  │
+│  │   ┌─────────────┐                                        │  │
 │  │   │ Web Panel   │◀──── 👤 Admin (http://:9090)           │  │
-│  │   │ :9090       │                                       │  │
-│  │   └─────────────┘                                       │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│          ▲                                                      │
-│          │ network_mode: "service:egress_fw"                    │
-│          │ (shared network namespace)                           │
-│  ┌───────┴────────────────────────────────────────────────┐     │
-│  │           📦 Application Containers                     │     │
-│  │  ┌────────────┐  ┌────────────┐  ┌──────────────────┐  │     │
-│  │  │ Odoo Web   │  │ Odoo Cron  │  │ Other Services   │  │     │
-│  │  └────────────┘  └────────────┘  └──────────────────┘  │     │
-│  └────────────────────────────────────────────────────────┘     │
-└─────────────────────────────────────────────────────────────────┘
+│  │   │ :9090       │                                        │  │
+│  │   └─────────────┘                                        │  │
+│  └──────────────────────────────────────────────────────────┘  │
+│          ▲                                                     │
+│          │ network_mode: "service:egress_fw"                   │
+│          │ (shared network namespace)                          │
+│  ┌───────┴───────────────────────────────────────────────┐     │
+│  │           📦 Application Containers                   │     │
+│  │  ┌────────────┐  ┌────────────┐  ┌─────────────────┐  │     │
+│  │  │ Odoo Web   │  │ Odoo Cron  │  │ Other Services  │  │     │
+│  │  └────────────┘  └────────────┘  └─────────────────┘  │     │
+│  └───────────────────────────────────────────────────────┘     │
+└────────────────────────────────────────────────────────────────┘
 ```
 
 ### Packet Flow
@@ -75,25 +75,25 @@
    └───────┬───────┘
            │
      ┌─────┴─────────────────────────────────────────┐
-     │              Rule Matching                     │
-     │                                                │
+     │              Rule Matching                    │
+     │                                               │
      │  ┌──────────────┐     ┌──────────────────┐    │
-     │  │ lo (loopback)│────▶│ ✅ ACCEPT         │    │
+     │  │ lo (loopback)│────▶│ ✅ ACCEPT        │    │
      │  └──────────────┘     └──────────────────┘    │
      │  ┌──────────────┐     ┌──────────────────┐    │
-     │  │ Established/ │────▶│ ✅ ACCEPT         │    │
+     │  │ Established/ │────▶│ ✅ ACCEPT        │    │
      │  │ Related      │     └──────────────────┘    │
-     │  └──────────────┘                              │
+     │  └──────────────┘                             │
      │  ┌──────────────┐     ┌──────────────────┐    │
-     │  │ Private IPs  │────▶│ ✅ ACCEPT         │    │
+     │  │ Private IPs  │────▶│ ✅ ACCEPT        │    │
      │  │ 10/8,172.16/12│    └──────────────────┘    │
-     │  └──────────────┘                              │
+     │  └──────────────┘                             │
      │  ┌──────────────┐     ┌──────────┐            │
-     │  │ DNS Port 53  │────▶│ 📝 NFLOG │──▶ ✅ ACCEPT│
+     │  │ DNS Port 53  │──=─▶│ 📝 NFLOG │──▶ ✅ ACCEPT│
      │  └──────────────┘     │ Group 101│            │
      │                       └──────────┘            │
      │  ┌──────────────┐     ┌──────────────────┐    │
-     │  │ Whitelisted  │────▶│ ✅ ACCEPT         │    │
+     │  │ Whitelisted  │────▶│ ✅ ACCEPT        │    │
      │  │ Rule Match   │     └──────────────────┘    │
      │  └──────────────┘                              │
      │                                                │
@@ -115,8 +115,8 @@
 
 ```
 ┌─────────────────┐
-│  Linux Kernel    │
-│  Netfilter       │
+│  Linux Kernel   │
+│  Netfilter      │
 └────────┬────────┘
          │  NFLOG (Netlink Socket)
     ┌────┴─────────────────────┐
@@ -166,35 +166,35 @@
            │
            ▼
    ┌───────────────────┐     Not Allowed     ┌─────────────────┐
-   │ IP Whitelist       │────────────────────▶│ ❌ 403 Forbidden│
-   │ FW_ALLOWED_IPS     │                     └─────────────────┘
+   │ IP Whitelist      │────────────────────▶│ ❌ 403 Forbidden│
+   │ FW_ALLOWED_IPS    │                     └─────────────────┘
    └─────────┬─────────┘
              │ Allowed
              ▼
    ┌───────────────────┐     Yes             ┌─────────────────┐
-   │ IP Banned?         │────────────────────▶│ 🚫 429 Banned   │
-   │ (Brute-Force)      │                     └─────────────────┘
+   │ IP Banned?        │────────────────────▶│ 🚫 429 Banned   │
+   │ (Brute-Force)     │                     └─────────────────┘
    └─────────┬─────────┘
              │ No
              ▼
    ┌───────────────────┐     Exceeded        ┌─────────────────┐
-   │ Rate Limiter       │────────────────────▶│ 🚫 429 Too Many │
-   │ 60 req/min         │                     └─────────────────┘
+   │ Rate Limiter      │────────────────────▶│ 🚫 429 Too Many │
+   │ 60 req/min        │                     └─────────────────┘
    └─────────┬─────────┘
              │ OK
              ▼
    ┌───────────────────┐
-   │ Authentication     │
-   │                    │
-   │  • Bearer Token    │──▶ SHA-256 Validation
-   │  • Session Cookie  │──▶ Session Validation
-   │  • None            │──▶ ❌ 401 Unauthorized
+   │ Authentication    │
+   │                   │
+   │  • Bearer Token   │──▶ SHA-256 Validation
+   │  • Session Cookie │──▶ Session Validation
+   │  • None           │──▶ ❌ 401 Unauthorized
    └─────────┬─────────┘
              │ Valid
              ▼
    ┌───────────────────┐     Invalid         ┌─────────────────┐
-   │ CSRF Check         │────────────────────▶│ ❌ 403 CSRF     │
-   │ (POST/PUT/DELETE)  │                     └─────────────────┘
+   │ CSRF Check        │────────────────────▶│ ❌ 403 CSRF     │
+   │ (POST/PUT/DELETE) │                     └─────────────────┘
    └─────────┬─────────┘
              │ Valid
              ▼
@@ -260,9 +260,9 @@ volumes:
 
 ```
 ┌──────────────────────────────────────────────────┐
-│              test_net (Bridge Network)            │
+│              test_net (Bridge Network)           │
 │                                                  │
-│  ┌──────────────────────────────────────────┐   │
+│  ┌───────────────────────────────────────────┐   │
 │  │  🔥 test_egress_fw                        │   │
 │  │  eth0: 172.x.x.2                          │   │
 │  │  ┌──────────────┐  ┌───────────────────┐  │   │
@@ -276,16 +276,16 @@ volumes:
 │  │  ┌──────────────┐                         │   │
 │  │  │ Web Panel    │◀─── 👤 Browser :9090    │   │
 │  │  └──────────────┘                         │   │
-│  └──────────────────────────────────────────┘   │
+│  └───────────────────────────────────────────┘   │
 │                    ▲                             │
 │                    │ network_mode:               │
 │                    │ "service:test_egress_fw"    │
 │                    │ (shared network namespace)  │
-│  ┌─────────────────┴───────────────────────┐    │
+│  ┌─────────────────┴────────────────────────┐    │
 │  │  📦 test_ubuntu_client                   │    │
 │  │  (simulates Odoo)                        │    │
 │  │  All outbound traffic goes through FW    │    │
-│  └─────────────────────────────────────────┘    │
+│  └──────────────────────────────────────────┘    │
 └──────────────────────────────────────────────────┘
 ```
 
@@ -434,29 +434,29 @@ volumes:
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                    egress_net (Bridge Network)                   │
+│                    egress_net (Bridge Network)                  │
 │                                                                 │
 │  ┌───────────────────────────────────────────────────────────┐  │
 │  │  🔥 egress_fw                                             │  │
-│  │  eth0: 172.x.x.2    :9090                                │  │
-│  │  ┌──────────────┐  ┌───────────────────┐  ┌───────────┐  │  │
-│  │  │ Go App       │  │ iptables          │  │ Web Panel │  │  │
-│  │  │ (Controller) │─▶│ EGRESS_CTRL       │  │ :9090     │  │  │
-│  │  └──────────────┘  └────────┬──────────┘  └───────────┘  │  │
+│  │  eth0: 172.x.x.2    :9090                                 │  │
+│  │  ┌──────────────┐  ┌───────────────────┐  ┌───────────┐   │  │
+│  │  │ Go App       │  │ iptables          │  │ Web Panel │   │  │
+│  │  │ (Controller) │─▶│ EGRESS_CTRL       │  │ :9090     │   │  │
+│  │  └──────────────┘  └────────┬──────────┘  └───────────┘   │  │
 │  └─────────────────────────────┼─────────────────────────────┘  │
 │                                │                                │
-│           ┌────────────────────┼────────────────────┐           │
-│           │                    │                    │           │
-│  ┌────────┴───────┐  ┌────────┴───────┐  ┌────────┴───────┐   │
-│  │ Protected      │  │ Protected      │  │ Protected      │   │
-│  │ (network_mode: │  │ (network_mode: │  │ (network_mode: │   │
-│  │  service:      │  │  service:      │  │  service:      │   │
-│  │  egress_fw)    │  │  egress_fw)    │  │  egress_fw)    │   │
-│  │                │  │                │  │                │   │
-│  │ ┌────────────┐ │  │ ┌────────────┐ │  │ ┌────────────┐ │   │
-│  │ │ Odoo Web   │ │  │ │ Odoo Cron  │ │  │ │ Other Apps │ │   │
-│  │ └────────────┘ │  │ └────────────┘ │  │ └────────────┘ │   │
-│  └────────────────┘  └────────────────┘  └────────────────┘   │
+│           ┌────────────────────┼──────────────────┐             │
+│           │                    │                  │             │
+│  ┌────────┴───────┐  ┌────────┴───────┐  ┌────────┴───────┐     │
+│  │ Protected      │  │ Protected      │  │ Protected      │     │
+│  │ (network_mode: │  │ (network_mode: │  │ (network_mode: │     │
+│  │  service:      │  │  service:      │  │  service:      │     │
+│  │  egress_fw)    │  │  egress_fw)    │  │  egress_fw)    │     │
+│  │                │  │                │  │                │     │
+│  │ ┌────────────┐ │  │ ┌────────────┐ │  │ ┌────────────┐ │     │
+│  │ │ Odoo Web   │ │  │ │ Odoo Cron  │ │  │ │ Other Apps │ │     │
+│  │ └────────────┘ │  │ └────────────┘ │  │ └────────────┘ │     │
+│  └────────────────┘  └────────────────┘  └────────────────┘     │
 │           │                    │                    │           │
 │           └────────────────────┼────────────────────┘           │
 │                                │                                │
@@ -464,13 +464,13 @@ volumes:
 │                        goes through firewall                    │
 │                                │                                │
 │                                ▼                                │
-│  ┌──────────────────────────────────────────────────────────┐  │
-│  │  Unprotected (normal network, NOT controlled)             │  │
-│  │  ┌────────────┐  ┌────────────┐  ┌────────────┐          │  │
-│  │  │ Nginx      │  │ PostgreSQL │  │ Redis      │          │  │
-│  │  │ :80, :443  │  │ internal   │  │ internal   │          │  │
-│  │  └────────────┘  └────────────┘  └────────────┘          │  │
-│  └──────────────────────────────────────────────────────────┘  │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │  Unprotected (normal network, NOT controlled)            │   │
+│  │  ┌────────────┐  ┌────────────┐  ┌────────────┐          │   │
+│  │  │ Nginx      │  │ PostgreSQL │  │ Redis      │          │   │
+│  │  │ :80, :443  │  │ internal   │  │ internal   │          │   │
+│  │  └────────────┘  └────────────┘  └────────────┘          │   │
+│  └──────────────────────────────────────────────────────────┘   │
 │                                │                                │
 └────────────────────────────────┼────────────────────────────────┘
                                  │
@@ -536,15 +536,15 @@ curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:9090/api/v1/logs
 
 ### Environment Variables
 
-| Variable | Default | Description |
-|---|---|---|
-| `FW_DATA_PATH` | `/data/egress.db` | SQLite database path |
-| `FW_ADMIN_USER` | `admin` | Admin username |
-| `FW_ADMIN_PASS` | `changeme` | Admin password |
-| `FW_ADMIN_PASS_FILE` | — | Docker Secret path for password |
-| `FW_ALLOWED_IPS` | `127.0.0.1/32,172.16.0.0/12` | IPs allowed to access panel/API |
-| `FW_TRUSTED_PROXIES` | — | Trusted proxy IPs (for X-Real-IP behind Nginx) |
-| `FW_LISTEN_ADDR` | `:9090` | Listen address |
+| Variable             | Default                      | Description                                   |
+|----------------------|------------------------------|-----------------------------------------------|
+| `FW_DATA_PATH`       | `/data/egress.db`            | SQLite database path                          |
+| `FW_ADMIN_USER`      | `admin`                      | Admin username                                |
+| `FW_ADMIN_PASS`      | `changeme`                   | Admin password                                |
+| `FW_ADMIN_PASS_FILE` | —                            | Docker Secret path for password               |
+| `FW_ALLOWED_IPS`     | `127.0.0.1/32,172.16.0.0/12` | IPs allowed to access panel/API               |
+| `FW_TRUSTED_PROXIES` | —                            | Trusted proxy IPs (for X-Real-IP behind Nginx) |
+| `FW_LISTEN_ADDR`     | `:9090`                      | Listen address                                |
 
 ### Docker Secrets (Recommended)
 
@@ -567,11 +567,11 @@ secrets:
 
 ### Firewall Modes
 
-| Mode | Behavior | Use Case |
-|---|---|---|
-| **Strict** (default) | Only whitelisted rules pass, rest DROP | Production |
+| Mode                  | Behavior                                   | Use Case               |
+|-----------------------|--------------------------------------------|------------------------|
+| **Strict** (default)  | Only whitelisted rules pass, rest DROP     | Production             |
 | **Bypass** (with TTL) | All traffic passes, NEW connections logged | Maintenance, Discovery |
-| **Disabled** | No firewall rules applied | Emergency |
+| **Disabled**          | No firewall rules applied                  | Emergency              |
 
 ### iptables Rules (Auto-Generated)
 

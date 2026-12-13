@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Egress Firewall — پاکسازی IPهای بن شده و ری‌استارت کنترلر
+# Egress Firewall — Clear banned IPs and restart controller
 # Usage: ./unban.sh [ip]
-#   ./unban.sh           → پاکسازی تمام بن‌ها + ری‌استارت
-#   ./unban.sh 1.2.3.4   → حذف بن یک IP خاص
+#   ./unban.sh           → Clear all bans + restart
+#   ./unban.sh 1.2.3.4   → Remove ban for specific IP
 # =============================================================================
 set -euo pipefail
 
@@ -18,19 +18,19 @@ log_info()  { echo -e "${YELLOW}[INFO]${NC} $1"; }
 log_ok()    { echo -e "${GREEN}[OK]${NC} $1"; }
 log_err()   { echo -e "${RED}[ERROR]${NC} $1"; }
 
-# بررسی اجرا بودن کانتینر
+# Check if container is running
 if ! docker ps --format '{{.Names}}' | grep -q "$FW_CONTAINER"; then
-    log_err "کانتینر '$FW_CONTAINER' در حال اجرا نیست!"
+    log_err "Container '$FW_CONTAINER' is not running!"
     exit 1
 fi
 
 TARGET_IP="${1:-}"
 
 if [ -n "$TARGET_IP" ]; then
-    # ===== حذف بن یک IP خاص =====
-    log_info "در حال حذف بن IP: $TARGET_IP ..."
+    # ===== Remove ban for specific IP =====
+    log_info "Removing ban for IP: $TARGET_IP ..."
 
-    # روش ۱: از طریق API (اگر بن نشده باشید)
+    # Method 1: via API (if not banned)
     CSRF=$(curl -s -c /tmp/unban_cookies.txt -X POST http://127.0.0.1:9090/login \
         -H "Content-Type: application/json" \
         -d '{"username":"admin","password":"TestPass123!"}' 2>/dev/null | grep -o '"csrf_token":"[^"]*"' | cut -d'"' -f4 || echo "")
@@ -40,55 +40,55 @@ if [ -n "$TARGET_IP" ]; then
             -b /tmp/unban_cookies.txt \
             -H "X-CSRF-Token: $CSRF" 2>/dev/null || echo "")
         if echo "$RESULT" | grep -q '"removed":true'; then
-            log_ok "بن IP $TARGET_IP حذف شد (از طریق API)"
+            log_ok "IP ban $TARGET_IP removed (via API)"
             exit 0
         fi
     fi
 
-    # روش ۲: حذف مستقیم از SQLite
-    log_info "حذف مستقیم از دیتابیس..."
+    # Method 2: direct SQLite removal
+    log_info "Removing directly from database..."
     docker exec "$FW_CONTAINER" rm -f "$DB_PATH" "$DB_PATH-shm" "$DB_PATH-wal"
     docker restart "$FW_CONTAINER" > /dev/null 2>&1
     sleep 3
-    log_ok "دیتابیس بازسازی شد و تمام بن‌ها پاک شدند"
+    log_ok "Database rebuilt and all bans cleared"
     exit 0
 
 else
-    # ===== پاکسازی کامل تمام بن‌ها =====
-    log_info "پاکسازی کامل تمام IPهای بن شده..."
+    # ===== Full cleanup of all bans =====
+    log_info "Full cleanup of all banned IPs..."
     echo ""
 
-    echo -e "${YELLOW}روش ۱:${NC} حذف دیتابیس و بازسازی (پاکسازی کامل)"
-    echo -e "${YELLOW}روش ۲:${NC} فقط ری‌استارت (بن‌های حافظه پاک می‌شوند)"
+    echo -e "${YELLOW}Method 1:${NC} Delete database and rebuild (full cleanup)"
+    echo -e "${YELLOW}Method 2:${NC} Restart only (memory bans cleared)"
     echo ""
-    read -p "کدام روش؟ (1=کامل / 2=فقط ری‌استارت) [1]: " METHOD
+    read -p "Which method? (1=Full / 2=Restart only) [1]: " METHOD
     METHOD="${METHOD:-1}"
 
     if [ "$METHOD" = "1" ]; then
-        log_info "حذف فایل‌های دیتابیس SQLite..."
+        log_info "Deleting SQLite database files..."
         docker exec "$FW_CONTAINER" rm -f "$DB_PATH" "$DB_PATH-shm" "$DB_PATH-wal" 2>/dev/null || true
-        log_info "ری‌استارت کانتینر..."
+        log_info "Restart Container..."
         docker restart "$FW_CONTAINER" > /dev/null 2>&1
         sleep 3
-        log_ok "دیتابیس بازسازی شد — لاگین: admin / TestPass123!"
+        log_ok "Database rebuilt — Login: admin / TestPass123!"
     else
-        log_info "ری‌استارت کانتینر..."
+        log_info "Restart Container..."
         docker restart "$FW_CONTAINER" > /dev/null 2>&1
         sleep 3
-        log_ok "ری‌استارت شد (بن‌های SQLite ممکن است باقی بمانند)"
+        log_ok "Restarted (SQLite bans may persist)"
     fi
 
     echo ""
-    log_info "تست لاگین..."
+    log_info "Testing login..."
     RESULT=$(curl -s -X POST http://127.0.0.1:9090/login \
         -H "Content-Type: application/json" \
         -d '{"username":"admin","password":"TestPass123!"}' 2>/dev/null)
 
     if echo "$RESULT" | grep -q '"status":"ok"'; then
-        log_ok "لاگین موفق! پنل: http://127.0.0.1:9090"
+        log_ok "Login successful! Panel: http://127.0.0.1:9090"
     elif echo "$RESULT" | grep -q "banned"; then
-        log_err "هنوز بن هستید! روش ۱ (حذف دیتابیس) را امتحان کنید."
+        log_err "Still banned! Try Method 1 (delete database)."
     else
-        log_err "لاگین ناموفق: $RESULT"
+        log_err "Login failed: $RESULT"
     fi
 fi

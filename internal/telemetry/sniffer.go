@@ -101,7 +101,7 @@ func (c *Collector) listenGroup(group uint16, action string) {
 	}
 }
 
-// handlePacket پارس مستقیم هدر IPv4 و استخراج IP مبدا/مقصد، پروتکل و پورت مقصد
+// handlePacket parses IPv4 header and extracts source/dest IP, protocol, dest port
 func (c *Collector) handlePacket(payload []byte, action string) {
 	if len(payload) < 20 {
 		return

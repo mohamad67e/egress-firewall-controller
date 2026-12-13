@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>کنترلر فایروال خروجی</title>
+<title>Egress Firewall Controller</title>
 <style>
 :root {
-  --bg-primary: #0b1120; --bg-card: #151f32; --bg-input: #0d1627;
-  --border: #1e2d4a; --text: #e2e8f0; --text-dim: #8494b0;
-  --accent: #3b82f6; --accent-hover: #2563eb;
-  --green: #10b981; --red: #ef4444; --yellow: #f59e0b;
-  --cyan: #22d3ee; --purple: #a78bfa;
-  --radius: 10px; --shadow: 0 4px 24px rgba(0,0,0,.3);
+ --bg-primary: #0b1120; --bg-card: #151f32; --bg-input: #0d1627;
+ --border: #1e2d4a; --text: #e2e8f0; --text-dim: #8494b0;
+ --accent: #3b82f6; --accent-hover: #2563eb;
+ --green: #10b981; --red: #ef4444; --yellow: #f59e0b;
+ --cyan: #22d3ee; --purple: #a78bfa;
+ --radius: 10px; --shadow: 0 4px 24px rgba(0,0,0,.3);
 }
 * { margin:0; padding:0; box-sizing:border-box; }
 body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg-primary); color: var(--text); min-height: 100vh; }
@@ -137,329 +137,329 @@ tr:hover td { background:rgba(59,130,246,.04); }
 
 /* ===== Responsive ===== */
 @media (max-width: 768px) {
-  .sidebar { display:none; }
-  .main { margin-right:0; padding:16px; }
-  .stats { grid-template-columns:1fr 1fr; }
+ .sidebar { display:none; }
+ .main { margin-right:0; padding:16px; }
+ .stats { grid-template-columns:1fr 1fr; }
 }
 </style>
 </head>
 <body>
 
 <div class="app">
-  <!-- Sidebar -->
-  <nav class="sidebar">
-    <div class="sidebar-logo">
-      <h2>🛡️ فایروال خروجی</h2>
-      <small>Egress Firewall Controller</small>
-    </div>
-    <div class="nav-item active" onclick="switchSection('dashboard',this)">
-      <span class="nav-icon">📊</span> داشبورد
-    </div>
-    <div class="nav-item" onclick="switchSection('rules',this)">
-      <span class="nav-icon">📋</span> قوانین لیست سفید
-    </div>
-    <div class="nav-item" onclick="switchSection('logs',this)">
-      <span class="nav-icon">📡</span> تله‌متری
-      <span class="nav-badge" id="dropBadge">0</span>
-    </div>
-    <div class="nav-item" onclick="switchSection('test',this)">
-      <span class="nav-icon">🔧</span> تست اتصال
-    </div>
-    <div class="nav-item" onclick="switchSection('security',this)">
-      <span class="nav-icon">🔒</span> امنیت
-    </div>
-    <div class="nav-item" onclick="switchSection('settings',this)">
-      <span class="nav-icon">⚙️</span> تنظیمات
-    </div>
-    <div style="padding:20px; margin-top:auto; border-top:1px solid var(--border);">
-      <button class="btn btn-danger btn-sm" onclick="logout()" style="width:100%">خروج از حساب</button>
-    </div>
-  </nav>
+ <!-- Sidebar -->
+ <nav class="sidebar">
+  <div class="sidebar-logo">
+   <h2>🛡️ Egress Firewall</h2>
+   <small>Egress Firewall Controller</small>
+  </div>
+  <div class="nav-item active" onclick="switchSection('dashboard',this)">
+   <span class="nav-icon">📊</span> Dashboard
+  </div>
+  <div class="nav-item" onclick="switchSection('rules',this)">
+   <span class="nav-icon">📋</span> Whitelist Rules
+  </div>
+  <div class="nav-item" onclick="switchSection('logs',this)">
+   <span class="nav-icon">📡</span> Telemetry
+   <span class="nav-badge" id="dropBadge">0</span>
+  </div>
+  <div class="nav-item" onclick="switchSection('test',this)">
+   <span class="nav-icon">🔧</span> Connection Test
+  </div>
+  <div class="nav-item" onclick="switchSection('security',this)">
+   <span class="nav-icon">🔒</span> Security
+  </div>
+  <div class="nav-item" onclick="switchSection('settings',this)">
+   <span class="nav-icon">⚙️</span> Settings
+  </div>
+  <div style="padding:20px; margin-top:auto; border-top:1px solid var(--border);">
+   <button class="btn btn-danger btn-sm" onclick="logout()" style="width:100%">Sign Out</button>
+  </div>
+ </nav>
 
-  <!-- Main Content -->
-  <div class="main">
-    <div class="topbar">
-      <h1 id="pageTitle">داشبورد</h1>
-      <div class="topbar-actions">
-        <div class="mode-badge mode-strict" id="modeBadge">
-          <span class="mode-dot"></span>
-          <span id="modeText">در حال بارگذاری...</span>
-        </div>
-      </div>
+ <!-- Main Content -->
+ <div class="main">
+  <div class="topbar">
+   <h1 id="pageTitle">Dashboard</h1>
+   <div class="topbar-actions">
+    <div class="mode-badge mode-strict" id="modeBadge">
+     <span class="mode-dot"></span>
+     <span id="modeText">Loading...</span>
     </div>
+   </div>
+  </div>
 
-    <!-- ===== Dashboard ===== -->
-    <div class="section active" id="sec-dashboard">
-      <div class="stats">
-        <div class="stat-card stat-blue">
-          <div class="stat-label">قوانین فعال</div>
-          <div class="stat-value" id="statRules">-</div>
-          <div class="stat-change" style="color:var(--text-dim)">از کل قوانین</div>
-        </div>
-        <div class="stat-card stat-red">
-          <div class="stat-label">بسته‌های مسدودشده</div>
-          <div class="stat-value" id="statDropped">-</div>
-          <div class="stat-change" style="color:var(--text-dim)">در حافظه</div>
-        </div>
-        <div class="stat-card stat-yellow">
-          <div class="stat-label">IPهای مسدود</div>
-          <div class="stat-value" id="statBans">-</div>
-          <div class="stat-change" style="color:var(--text-dim)">Anti Brute-Force</div>
-        </div>
-        <div class="stat-card stat-green">
-          <div class="stat-label">وضعیت سیستم</div>
-          <div class="stat-value" id="statMode" style="font-size:20px">-</div>
-          <div class="stat-change" style="color:var(--text-dim)">حالت فایروال</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">⚡ کنترل سریع</div>
-        </div>
-        <div class="form-row">
-          <button class="btn btn-success" onclick="setMode('strict',0)">🟢 فعال‌سازی قوانین</button>
-          <button class="btn btn-warning" onclick="setMode('bypass',15)">🟡 باز موقت (۱۵ دقیقه)</button>
-          <button class="btn btn-danger" onclick="setMode('disabled',0)">🔴 غیرفعال‌سازی</button>
-          <button class="btn btn-primary" onclick="syncDNS()">🔄 همگام‌سازی DNS</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">📡 آخرین رویدادها</div>
-          <button class="btn btn-ghost btn-sm" onclick="loadLogs()">به‌روزرسانی</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>زمان</th><th>وضعیت</th><th>مبدا</th><th>مقصد</th><th>دامنه</th></tr></thead>
-            <tbody id="dashLogsBody"><tr><td colspan="5" style="text-align:center;color:var(--text-dim)">در حال بارگذاری...</td></tr></tbody>
-          </table>
-        </div>
-      </div>
+  <!-- ===== Dashboard ===== -->
+  <div class="section active" id="sec-dashboard">
+   <div class="stats">
+    <div class="stat-card stat-blue">
+     <div class="stat-label">Active Rules</div>
+     <div class="stat-value" id="statRules">-</div>
+     <div class="stat-change" style="color:var(--text-dim)">of total rules</div>
     </div>
-
-    <!-- ===== Rules ===== -->
-    <div class="section" id="sec-rules">
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">➕ افزودن قانون جدید</div>
-        </div>
-        <div class="form-row">
-          <div class="form-group"><label>عنوان</label>
-            <input class="input" id="rName" placeholder="مثلاً درگاه پرداخت"></div>
-          <div class="form-group"><label>مقصد (دامنه/IP)</label>
-            <input class="input ltr" id="rTarget" placeholder="api.example.com"></div>
-          <div class="form-group"><label>پروتکل</label>
-            <select id="rProto">
-              <option value="tcp">TCP</option><option value="udp">UDP</option>
-              <option value="icmp">ICMP</option><option value="all">ALL</option>
-            </select></div>
-          <div class="form-group"><label>پورت</label>
-            <input class="input ltr" id="rPort" placeholder="443 یا 80,443" style="width:130px"></div>
-          <div class="form-group"><label>&nbsp;</label>
-            <button class="btn btn-primary" onclick="addRule()">افزودن</button></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">📋 قوانین فعلی</div>
-          <div style="display:flex;gap:6px">
-            <button class="btn btn-ghost btn-sm" onclick="exportRules()">📥 Export</button>
-            <button class="btn btn-ghost btn-sm" onclick="document.getElementById('importFile').click()">📤 Import</button>
-            <input type="file" id="importFile" accept=".json" style="display:none" onchange="importRules(this)">
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>وضعیت</th><th>عنوان</th><th>مقصد</th><th>پروتکل/پورت</th><th>IPها</th><th>عملیات</th></tr></thead>
-            <tbody id="rulesBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">📥 افزودن گروهی قوانین (Batch)</div>
-        </div>
-        <p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">
-          هر خط یک دامنه یا IP وارد کنید. خطوط خالی و با <code>#</code> نادیده گرفته می‌شوند.
-        </p>
-        <div class="form-row">
-          <div class="form-group" style="flex:1">
-            <label>فهرست دامنه‌ها / IPها (هر خط یک مورد)</label>
-            <textarea class="input ltr" id="batchTargets" rows="8" placeholder="api.sms.ir&#10;parspack.com&#10;94.182.186.11&#10;8.8.8.8&#10;185.143.232.0/24" style="width:100%;resize:vertical;font-family:'Courier New',monospace;font-size:13px;line-height:1.8"></textarea>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group"><label>پروتکل</label>
-            <select id="batchProto">
-              <option value="tcp">TCP</option><option value="udp">UDP</option>
-              <option value="icmp">ICMP</option><option value="all">ALL</option>
-            </select></div>
-          <div class="form-group" style="flex:1"><label>پورت‌ها (با ویرگول جدا کنید)</label>
-            <input class="input ltr" id="batchPorts" placeholder="443 یا 80,443 یا 8000:8010"></div>
-          <div class="form-group"><label>&nbsp;</label>
-            <button class="btn btn-primary" onclick="batchAddRules()">افزودن گروهی</button></div>
-        </div>
-        <div id="batchResult" style="margin-top:10px"></div>
-      </div>
+    <div class="stat-card stat-red">
+     <div class="stat-label">Dropped Packets</div>
+     <div class="stat-value" id="statDropped">-</div>
+     <div class="stat-change" style="color:var(--text-dim)">in memory</div>
     </div>
-
-    <!-- ===== Logs / Telemetry ===== -->
-    <div class="section" id="sec-logs">
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">📡 تله‌متری ترافیک</div>
-          <div style="display:flex;gap:6px">
-            <button class="btn btn-primary btn-sm" onclick="loadLogs()">🔄 به‌روزرسانی</button>
-            <button class="btn btn-danger btn-sm" onclick="clearLogs()">🗑️ پاک‌سازی</button>
-            <button class="btn btn-ghost btn-sm" onclick="toggleAutoRefresh()" id="autoRefreshBtn">⏸️ خودکار</button>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>زمان</th><th>وضعیت</th><th>مبدا</th><th>مقصد</th><th>دامنه / مغایرت</th><th>اقدام</th></tr></thead>
-            <tbody id="logsBody"><tr><td colspan="6" style="text-align:center;color:var(--text-dim)">موردی یافت نشد</td></tr></tbody>
-          </table>
-        </div>
-      </div>
+    <div class="stat-card stat-yellow">
+     <div class="stat-label">Banned IPs</div>
+     <div class="stat-value" id="statBans">-</div>
+     <div class="stat-change" style="color:var(--text-dim)">Anti Brute-Force</div>
     </div>
-
-    <!-- ===== Test ===== -->
-    <div class="section" id="sec-test">
-      <div class="card">
-        <div class="card-header"><div class="card-title">🔧 تست اتصال</div></div>
-        <div class="form-row">
-          <div class="form-group"><label>مقصد</label>
-            <input class="input ltr" id="tTarget" placeholder="example.com یا 1.2.3.4" style="width:250px"></div>
-          <div class="form-group"><label>پروتکل</label>
-            <select id="tProto"><option value="tcp">TCP</option><option value="udp">UDP</option></select></div>
-          <div class="form-group"><label>پورت</label>
-            <input class="input ltr" id="tPort" value="443" style="width:80px"></div>
-          <div class="form-group"><label>&nbsp;</label>
-            <button class="btn btn-primary" onclick="runTest()">اجرا</button></div>
-        </div>
-        <div id="testResult" style="margin-top:12px"></div>
-      </div>
+    <div class="stat-card stat-green">
+     <div class="stat-label">System Status</div>
+     <div class="stat-value" id="statMode" style="font-size:20px">-</div>
+     <div class="stat-change" style="color:var(--text-dim)">Firewall Mode</div>
     </div>
+   </div>
 
-    <!-- ===== Security ===== -->
-    <div class="section" id="sec-security">
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">🚫 IPهای مسدودشده (Anti Brute-Force)</div>
-          <button class="btn btn-primary btn-sm" onclick="loadBans()">🔄 به‌روزرسانی</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>IP</th><th>دلیل</th><th>انقضا</th><th>عملیات</th></tr></thead>
-            <tbody id="bansBody"><tr><td colspan="4" style="text-align:center;color:var(--text-dim)">موردی یافت نشد</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">🔑 توکن‌های API</div>
-          <button class="btn btn-primary btn-sm" onclick="showModal('tokenModal')">➕ توکن جدید</button>
-        </div>
-        <div id="newTokenBox" style="display:none; margin-bottom:12px; padding:12px; background:rgba(16,185,129,.1); border:1px solid var(--green); border-radius:8px;"></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>نام</th><th>سطح</th><th>تاریخ</th><th>عملیات</th></tr></thead>
-            <tbody id="tokensBody"><tr><td colspan="4" style="text-align:center;color:var(--text-dim)">توکنی ثبت نشده</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">📜 لاگ حسابرسی امنیتی</div>
-          <button class="btn btn-ghost btn-sm" onclick="loadAudit()">🔄 به‌روزرسانی</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>زمان</th><th>رویداد</th><th>IP</th><th>کاربر</th><th>جزئیات</th></tr></thead>
-            <tbody id="auditBody"><tr><td colspan="5" style="text-align:center;color:var(--text-dim)">موردی یافت نشد</td></tr></tbody>
-          </table>
-        </div>
-      </div>
+   <div class="card">
+    <div class="card-header">
+     <div class="card-title">⚡ Quick Actions</div>
     </div>
-
-    <!-- ===== Settings ===== -->
-    <div class="section" id="sec-settings">
-      <div class="card">
-        <div class="card-header"><div class="card-title">🔑 تغییر رمز عبور</div></div>
-        <div class="form-row">
-          <div class="form-group"><label>نام کاربری</label>
-            <input class="input" id="pwUser" placeholder="admin"></div>
-          <div class="form-group"><label>رمز فعلی</label>
-            <input class="input" id="pwOld" type="password" placeholder="••••••••"></div>
-          <div class="form-group"><label>رمز جدید</label>
-            <input class="input" id="pwNew" type="password" placeholder="حداقل ۸ کاراکتر"></div>
-          <div class="form-group"><label>&nbsp;</label>
-            <button class="btn btn-primary" onclick="changePassword()">تغییر رمز</button></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div class="card-title">ℹ️ اطلاعات سیستم</div></div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:13px;">
-          <div>نسخه: <strong>2.0</strong></div>
-          <div>ذخیره‌سازی: <strong>SQLite</strong></div>
-          <div>تله‌متری: <strong>NFLOG</strong></div>
-          <div>پورت: <strong>:9090</strong></div>
-        </div>
-      </div>
+    <div class="form-row">
+     <button class="btn btn-success" onclick="setMode('strict',0)">🟢 Enable Rules (Strict)</button>
+     <button class="btn btn-warning" onclick="setMode('bypass',15)">🟡 Temporary Bypass (15 min)</button>
+     <button class="btn btn-danger" onclick="setMode('disabled',0)">🔴 Disable</button>
+     <button class="btn btn-primary" onclick="syncDNS()">🔄 Sync DNS</button>
     </div>
+   </div>
 
-  </div><!-- /main -->
+   <div class="card">
+    <div class="card-header">
+     <div class="card-title">📡 Recent Events</div>
+     <button class="btn btn-ghost btn-sm" onclick="loadLogs()">Refresh</button>
+    </div>
+    <div class="table-wrap">
+     <table>
+      <thead><tr><th>Time</th><th>Status</th><th>Source</th><th>Destination</th><th>Domain</th></tr></thead>
+      <tbody id="dashLogsBody"><tr><td colspan="5" style="text-align:center;color:var(--text-dim)">Loading...</td></tr></tbody>
+     </table>
+    </div>
+   </div>
+  </div>
+
+  <!-- ===== Rules ===== -->
+  <div class="section" id="sec-rules">
+   <div class="card">
+    <div class="card-header">
+     <div class="card-title">➕ Add New Rule</div>
+    </div>
+    <div class="form-row">
+     <div class="form-group"><label>Name</label>
+      <input class="input" id="rName" placeholder="e.g. Payment Gateway"></div>
+     <div class="form-group"><label>Destination (Domain/IP)</label>
+      <input class="input ltr" id="rTarget" placeholder="api.example.com"></div>
+     <div class="form-group"><label>Protocol</label>
+      <select id="rProto">
+       <option value="tcp">TCP</option><option value="udp">UDP</option>
+       <option value="icmp">ICMP</option><option value="all">ALL</option>
+      </select></div>
+     <div class="form-group"><label>Port</label>
+      <input class="input ltr" id="rPort" placeholder="443 or 80,443" style="width:130px"></div>
+     <div class="form-group"><label>&nbsp;</label>
+      <button class="btn btn-primary" onclick="addRule()">Add</button></div>
+    </div>
+   </div>
+   <div class="card">
+    <div class="card-header">
+     <div class="card-title">📋 Current Rules</div>
+     <div style="display:flex;gap:6px">
+      <button class="btn btn-ghost btn-sm" onclick="exportRules()">📥 Export</button>
+      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('importFile').click()">📤 Import</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importRules(this)">
+     </div>
+    </div>
+    <div class="table-wrap">
+     <table>
+      <thead><tr><th>Status</th><th>Name</th><th>Destination</th><th>Protocol/Port</th><th>IPs</th><th>Actions</th></tr></thead>
+      <tbody id="rulesBody"></tbody>
+     </table>
+    </div>
+   </div>
+
+   <div class="card">
+    <div class="card-header">
+     <div class="card-title">📥 Batch Add Rules</div>
+    </div>
+    <p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">
+     Enter one domain or IP per line. Empty lines and lines starting with <code>#</code> are ignored.
+    </p>
+    <div class="form-row">
+     <div class="form-group" style="flex:1">
+      <label>Domains / IPs List (One per line)</label>
+      <textarea class="input ltr" id="batchTargets" rows="8" placeholder="api.sms.ir&#10;parspack.com&#10;94.182.186.11&#10;8.8.8.8&#10;185.143.232.0/24" style="width:100%;resize:vertical;font-family:'Courier New',monospace;font-size:13px;line-height:1.8"></textarea>
+     </div>
+    </div>
+    <div class="form-row">
+     <div class="form-group"><label>Protocol</label>
+      <select id="batchProto">
+       <option value="tcp">TCP</option><option value="udp">UDP</option>
+       <option value="icmp">ICMP</option><option value="all">ALL</option>
+      </select></div>
+     <div class="form-group" style="flex:1"><label>Ports (comma-separated)</label>
+      <input class="input ltr" id="batchPorts" placeholder="443 or 80,443 or 8000:8010"></div>
+     <div class="form-group"><label>&nbsp;</label>
+      <button class="btn btn-primary" onclick="batchAddRules()">Batch Add</button></div>
+    </div>
+    <div id="batchResult" style="margin-top:10px"></div>
+   </div>
+  </div>
+
+  <!-- ===== Logs / Telemetry ===== -->
+  <div class="section" id="sec-logs">
+   <div class="card">
+    <div class="card-header">
+     <div class="card-title">📡 Traffic Telemetry</div>
+     <div style="display:flex;gap:6px">
+      <button class="btn btn-primary btn-sm" onclick="loadLogs()">🔄 Refresh</button>
+      <button class="btn btn-danger btn-sm" onclick="clearLogs()">🗑️ Clear</button>
+      <button class="btn btn-ghost btn-sm" onclick="toggleAutoRefresh()" id="autoRefreshBtn">⏸️ Auto</button>
+     </div>
+    </div>
+    <div class="table-wrap">
+     <table>
+      <thead><tr><th>Time</th><th>Status</th><th>Source</th><th>Destination</th><th>Domain / Mismatch</th><th>Action</th></tr></thead>
+      <tbody id="logsBody"><tr><td colspan="6" style="text-align:center;color:var(--text-dim)">No entries found</td></tr></tbody>
+     </table>
+    </div>
+   </div>
+  </div>
+
+  <!-- ===== Test ===== -->
+  <div class="section" id="sec-test">
+   <div class="card">
+    <div class="card-header"><div class="card-title">🔧 Connection Test</div></div>
+    <div class="form-row">
+     <div class="form-group"><label>Destination</label>
+      <input class="input ltr" id="tTarget" placeholder="example.com or 1.2.3.4" style="width:250px"></div>
+     <div class="form-group"><label>Protocol</label>
+      <select id="tProto"><option value="tcp">TCP</option><option value="udp">UDP</option></select></div>
+     <div class="form-group"><label>Port</label>
+      <input class="input ltr" id="tPort" value="443" style="width:80px"></div>
+     <div class="form-group"><label>&nbsp;</label>
+      <button class="btn btn-primary" onclick="runTest()">Run</button></div>
+    </div>
+    <div id="testResult" style="margin-top:12px"></div>
+   </div>
+  </div>
+
+  <!-- ===== Security ===== -->
+  <div class="section" id="sec-security">
+   <div class="card">
+    <div class="card-header">
+     <div class="card-title">🚫 Banned IPs (Anti Brute-Force)</div>
+     <button class="btn btn-primary btn-sm" onclick="loadBans()">🔄 Refresh</button>
+    </div>
+    <div class="table-wrap">
+     <table>
+      <thead><tr><th>IP</th><th>Reason</th><th>Expires</th><th>Actions</th></tr></thead>
+      <tbody id="bansBody"><tr><td colspan="4" style="text-align:center;color:var(--text-dim)">No entries found</td></tr></tbody>
+     </table>
+    </div>
+   </div>
+   <div class="card">
+    <div class="card-header">
+     <div class="card-title">🔑 API Tokens</div>
+     <button class="btn btn-primary btn-sm" onclick="showModal('tokenModal')">➕ New Token</button>
+    </div>
+    <div id="newTokenBox" style="display:none; margin-bottom:12px; padding:12px; background:rgba(16,185,129,.1); border:1px solid var(--green); border-radius:8px;"></div>
+    <div class="table-wrap">
+     <table>
+      <thead><tr><th>Name</th><th>Scope</th><th>Date</th><th>Actions</th></tr></thead>
+      <tbody id="tokensBody"><tr><td colspan="4" style="text-align:center;color:var(--text-dim)">No tokens created</td></tr></tbody>
+     </table>
+    </div>
+   </div>
+   <div class="card">
+    <div class="card-header">
+     <div class="card-title">📜 Security Audit Log</div>
+     <button class="btn btn-ghost btn-sm" onclick="loadAudit()">🔄 Refresh</button>
+    </div>
+    <div class="table-wrap">
+     <table>
+      <thead><tr><th>Time</th><th>Event</th><th>IP</th><th>User</th><th>Details</th></tr></thead>
+      <tbody id="auditBody"><tr><td colspan="5" style="text-align:center;color:var(--text-dim)">No entries found</td></tr></tbody>
+     </table>
+    </div>
+   </div>
+  </div>
+
+  <!-- ===== Settings ===== -->
+  <div class="section" id="sec-settings">
+   <div class="card">
+    <div class="card-header"><div class="card-title">🔑 Change Password</div></div>
+    <div class="form-row">
+     <div class="form-group"><label>Username</label>
+      <input class="input" id="pwUser" placeholder="admin"></div>
+     <div class="form-group"><label>Current Password</label>
+      <input class="input" id="pwOld" type="password" placeholder="••••••••"></div>
+     <div class="form-group"><label>New Password</label>
+      <input class="input" id="pwNew" type="password" placeholder="Minimum 8 characters"></div>
+     <div class="form-group"><label>&nbsp;</label>
+      <button class="btn btn-primary" onclick="changePassword()">Change</button></div>
+    </div>
+   </div>
+   <div class="card">
+    <div class="card-header"><div class="card-title">ℹ️ System Information</div></div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:13px;">
+     <div>Version: <strong>2.0</strong></div>
+     <div>Storage: <strong>SQLite</strong></div>
+     <div>Telemetry: <strong>NFLOG</strong></div>
+     <div>Port: <strong>:9090</strong></div>
+    </div>
+   </div>
+  </div>
+
+ </div><!-- /main -->
 </div><!-- /app -->
 
 <!-- ===== Modals ===== -->
 <div class="modal-overlay" id="tokenModal">
-  <div class="modal">
-    <h3>ایجاد توکن API</h3>
-    <div class="form-group"><label>نام توکن</label>
-      <input class="input" id="tokName" placeholder="مثلاً Zabbix Monitoring"></div>
-    <div class="form-group"><label>سطح دسترسی</label>
-      <select id="tokScope" class="input">
-        <option value="readonly">فقط خواندنی</option>
-        <option value="admin">مدیر (کامل)</option>
-      </select></div>
-    <div style="display:flex; gap:8px; margin-top:16px;">
-      <button class="btn btn-primary" onclick="createToken()" style="flex:1">ایجاد</button>
-      <button class="btn btn-ghost" onclick="hideModal('tokenModal')">انصراف</button>
-    </div>
+ <div class="modal">
+  <h3>Create API Token</h3>
+  <div class="form-group"><label>Token Name</label>
+   <input class="input" id="tokName" placeholder="e.g. Zabbix Monitoring"></div>
+  <div class="form-group"><label>Access Scope</label>
+   <select id="tokScope" class="input">
+    <option value="readonly">Read Only</option>
+    <option value="admin">Admin (Full)</option>
+   </select></div>
+  <div style="display:flex; gap:8px; margin-top:16px;">
+   <button class="btn btn-primary" onclick="createToken()" style="flex:1">Create</button>
+   <button class="btn btn-ghost" onclick="hideModal('tokenModal')">Cancel</button>
   </div>
+ </div>
 </div>
 
 <div class="modal-overlay" id="editRuleModal">
-  <div class="modal">
-    <h3>✏️ ویرایش قانون</h3>
-    <input type="hidden" id="editRuleId">
-    <div class="form-group"><label>عنوان</label>
-      <input class="input" id="editName" placeholder="عنوان قانون"></div>
-    <div class="form-group"><label>مقصد (دامنه / IP / CIDR)</label>
-      <input class="input ltr" id="editTarget" placeholder="api.example.com"></div>
-    <div style="display:flex; gap:8px;">
-      <div class="form-group" style="flex:1"><label>پروتکل</label>
-        <select id="editProto" class="input">
-          <option value="tcp">TCP</option><option value="udp">UDP</option>
-          <option value="icmp">ICMP</option><option value="all">ALL</option>
-        </select></div>
-      <div class="form-group" style="flex:1"><label>پورت</label>
-        <input class="input ltr" id="editPort" placeholder="443 یا 80,443"></div>
-    </div>
-    <div class="form-group" style="margin-top:12px">
-      <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-        <input type="checkbox" id="editEnabled" checked style="width:16px;height:16px">
-        <span>قانون فعال باشد</span>
-      </label>
-    </div>
-    <div style="display:flex; gap:8px; margin-top:16px;">
-      <button class="btn btn-primary" onclick="saveEditRule()" style="flex:1">ذخیره تغییرات</button>
-      <button class="btn btn-ghost" onclick="hideModal('editRuleModal')">انصراف</button>
-    </div>
+ <div class="modal">
+  <h3>✏️ Edit Rule</h3>
+  <input type="hidden" id="editRuleId">
+  <div class="form-group"><label>Name</label>
+   <input class="input" id="editName" placeholder="Rule Name"></div>
+  <div class="form-group"><label>Destination (Domain / IP / CIDR)</label>
+   <input class="input ltr" id="editTarget" placeholder="api.example.com"></div>
+  <div style="display:flex; gap:8px;">
+   <div class="form-group" style="flex:1"><label>Protocol</label>
+    <select id="editProto" class="input">
+     <option value="tcp">TCP</option><option value="udp">UDP</option>
+     <option value="icmp">ICMP</option><option value="all">ALL</option>
+    </select></div>
+   <div class="form-group" style="flex:1"><label>Port</label>
+    <input class="input ltr" id="editPort" placeholder="443 or 80,443"></div>
   </div>
+  <div class="form-group" style="margin-top:12px">
+   <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+    <input type="checkbox" id="editEnabled" checked style="width:16px;height:16px">
+    <span>Rule enabled</span>
+   </label>
+  </div>
+  <div style="display:flex; gap:8px; margin-top:16px;">
+   <button class="btn btn-primary" onclick="saveEditRule()" style="flex:1">Save Changes</button>
+   <button class="btn btn-ghost" onclick="hideModal('editRuleModal')">Cancel</button>
+  </div>
+ </div>
 </div>
 
 <!-- Toast Container -->
@@ -468,17 +468,17 @@ tr:hover td { background:rgba(59,130,246,.04); }
 <script>
 // ===== Toast System =====
 function showToast(msg, type) {
-  type = type || 'info';
-  var icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
-  var container = document.getElementById('toastContainer');
-  var toast = document.createElement('div');
-  toast.className = 'toast toast-' + type;
-  toast.innerHTML = '<span>' + (icons[type] || 'ℹ️') + '</span><span>' + esc(msg) + '</span>';
-  container.appendChild(toast);
-  setTimeout(function() {
-    toast.style.animation = 'slideOut .3s ease forwards';
-    setTimeout(function() { toast.remove(); }, 300);
-  }, 3500);
+ type = type || 'info';
+ var icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+ var container = document.getElementById('toastContainer');
+ var toast = document.createElement('div');
+ toast.className = 'toast toast-' + type;
+ toast.innerHTML = '<span>' + (icons[type] || 'ℹ️') + '</span><span>' + esc(msg) + '</span>';
+ container.appendChild(toast);
+ setTimeout(function() {
+  toast.style.animation = 'slideOut .3s ease forwards';
+  setTimeout(function() { toast.remove(); }, 300);
+ }, 3500);
 }
 
 // ===== Modal =====
@@ -487,483 +487,483 @@ function hideModal(id) { document.getElementById(id).classList.remove('show'); }
 
 // ===== Helpers =====
 function esc(s) {
-  var d = document.createElement('div');
-  d.textContent = s == null ? '' : String(s);
-  return d.innerHTML;
+ var d = document.createElement('div');
+ d.textContent = s == null ? '' : String(s);
+ return d.innerHTML;
 }
 
 function getCSRF() {
-  var m = document.cookie.match(/csrf_token=([^;]+)/);
-  return m ? m[1] : '';
+ var m = document.cookie.match(/csrf_token=([^;]+)/);
+ return m ? m[1] : '';
 }
 
 async function api(url, opts) {
-  if (!opts) opts = {};
-  try {
-    var res = await fetch(url, opts);
-    if (res.status === 401) { window.location.href = '/login'; return null; }
-    return await res.json();
-  } catch(e) {
-    showToast('خطا در ارتباط با سرور', 'error');
-    return null;
-  }
+ if (!opts) opts = {};
+ try {
+  var res = await fetch(url, opts);
+  if (res.status === 401) { window.location.href = '/login'; return null; }
+  return await res.json();
+ } catch(e) {
+  showToast('Server connection error', 'error');
+  return null;
+ }
 }
 
 async function post(url, body) {
-  return api(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF() },
-    body: JSON.stringify(body)
-  });
+ return api(url, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF() },
+  body: JSON.stringify(body)
+ });
 }
 
 async function del(url) {
-  return api(url, { method: 'DELETE', headers: { 'X-CSRF-Token': getCSRF() } });
+ return api(url, { method: 'DELETE', headers: { 'X-CSRF-Token': getCSRF() } });
 }
 
 // ===== Navigation =====
 var sectionTitles = {
-  dashboard: 'داشبورد', rules: 'قوانین لیست سفید', logs: 'تله‌متری ترافیک',
-  test: 'تست اتصال', security: 'امنیت', settings: 'تنظیمات'
+ dashboard: 'Dashboard', rules: 'Whitelist Rules', logs: 'Traffic Telemetry',
+ test: 'Connection Test', security: 'Security', settings: 'Settings'
 };
 
 function switchSection(name, el) {
-  document.querySelectorAll('.section').forEach(function(s) { s.classList.remove('active'); });
-  document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
-  var sec = document.getElementById('sec-' + name);
-  if (sec) sec.classList.add('active');
-  if (el) el.classList.add('active');
-  document.getElementById('pageTitle').textContent = sectionTitles[name] || name;
-  if (name === 'logs') loadLogs();
-  if (name === 'security') { loadBans(); loadTokens(); loadAudit(); }
-  if (name === 'rules') loadRules();
+ document.querySelectorAll('.section').forEach(function(s) { s.classList.remove('active'); });
+ document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
+ var sec = document.getElementById('sec-' + name);
+ if (sec) sec.classList.add('active');
+ if (el) el.classList.add('active');
+ document.getElementById('pageTitle').textContent = sectionTitles[name] || name;
+ if (name === 'logs') loadLogs();
+ if (name === 'security') { loadBans(); loadTokens(); loadAudit(); }
+ if (name === 'rules') loadRules();
 }
 
 // ===== Data Loading =====
 async function refreshAll() {
-  var st = await api('/api/v1/status');
-  if (!st) return;
+ var st = await api('/api/v1/status');
+ if (!st) return;
 
-  // Mode badge
-  var badge = document.getElementById('modeBadge');
-  var modeText = document.getElementById('modeText');
-  var modeEl = document.getElementById('statMode');
-  badge.className = 'mode-badge';
-  if (st.mode === 'strict') {
-    badge.classList.add('mode-strict');
-    modeText.textContent = 'محافظت فعال';
-    modeEl.textContent = '🟢 Strict';
-  } else if (st.mode === 'bypass') {
-    badge.classList.add('mode-bypass');
-    modeText.textContent = 'باز موقت';
-    modeEl.textContent = '🟡 Bypass';
-  } else {
-    badge.classList.add('mode-disabled');
-    modeText.textContent = 'غیرفعال';
-    modeEl.textContent = '🔴 Disabled';
-  }
+ // Mode badge
+ var badge = document.getElementById('modeBadge');
+ var modeText = document.getElementById('modeText');
+ var modeEl = document.getElementById('statMode');
+ badge.className = 'mode-badge';
+ if (st.mode === 'strict') {
+  badge.classList.add('mode-strict');
+  modeText.textContent = 'Protection Active';
+  modeEl.textContent = '🟢 Strict';
+ } else if (st.mode === 'bypass') {
+  badge.classList.add('mode-bypass');
+  modeText.textContent = 'Temporary Bypass';
+  modeEl.textContent = '🟡 Bypass';
+ } else {
+  badge.classList.add('mode-disabled');
+  modeText.textContent = 'Disabled';
+  modeEl.textContent = '🔴 Disabled';
+ }
 
-  // Stats
-  document.getElementById('statRules').textContent = st.rules_count || 0;
-  document.getElementById('statDropped').textContent = st.dropped_count || 0;
-  document.getElementById('statBans').textContent = st.bans_count || 0;
-  document.getElementById('dropBadge').textContent = st.dropped_count || 0;
+ // Stats
+ document.getElementById('statRules').textContent = st.rules_count || 0;
+ document.getElementById('statDropped').textContent = st.dropped_count || 0;
+ document.getElementById('statBans').textContent = st.bans_count || 0;
+ document.getElementById('dropBadge').textContent = st.dropped_count || 0;
 
-  loadRules();
-  loadLogs();
+ loadRules();
+ loadLogs();
 }
 
 async function loadRules() {
-  var rules = await api('/api/v1/rules');
-  if (!rules) return;
-  var tbody = document.getElementById('rulesBody');
-  if (!rules.length) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-dim)">قانونی ثبت نشده</td></tr>';
-    return;
-  }
-  tbody.innerHTML = rules.map(function(r) {
-    var statusLabel = r.enabled
-      ? '<span class="toggle-label on">فعال</span>'
-      : '<span class="toggle-label off">غیرفعال</span>';
-    return '<tr>' +
-      '<td>' +
-        '<div style="display:flex;align-items:center;gap:4px">' +
-          '<label class="toggle"><input type="checkbox" ' + (r.enabled ? 'checked' : '') + ' onchange="toggleRule(\'' + r.id + '\')"><span class="slider"></span></label>' +
-          statusLabel +
-        '</div>' +
-      '</td>' +
-      '<td>' + esc(r.name || '-') + '</td>' +
-      '<td class="ltr">' + esc(r.target) + '</td>' +
-      '<td class="ltr">' + esc((r.protocol || 'tcp').toUpperCase()) + ' / ' + esc(r.port || 'ALL') + '</td>' +
-      '<td class="ltr" style="font-size:11px;max-width:180px;overflow:hidden;text-overflow:ellipsis">' + esc((r.resolved_ips || []).join(', ') || '-') + '</td>' +
-      '<td style="white-space:nowrap">' +
-        '<button class="btn btn-primary btn-sm" onclick="editRule(\'' + r.id + '\')" title="ویرایش">✏️</button> ' +
-        '<button class="btn btn-danger btn-sm" onclick="deleteRule(\'' + r.id + '\')" title="حذف">🗑️</button>' +
-      '</td>' +
-      '</tr>';
-  }).join('');
+ var rules = await api('/api/v1/rules');
+ if (!rules) return;
+ var tbody = document.getElementById('rulesBody');
+ if (!rules.length) {
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-dim)">No rules defined</td></tr>';
+  return;
+ }
+ tbody.innerHTML = rules.map(function(r) {
+  var statusLabel = r.enabled
+   ? '<span class="toggle-label on">Active</span>'
+   : '<span class="toggle-label off">Disabled</span>';
+  return '<tr>' +
+   '<td>' +
+    '<div style="display:flex;align-items:center;gap:4px">' +
+     '<label class="toggle"><input type="checkbox" ' + (r.enabled ? 'checked' : '') + ' onchange="toggleRule(\'' + r.id + '\')"><span class="slider"></span></label>' +
+     statusLabel +
+    '</div>' +
+   '</td>' +
+   '<td>' + esc(r.name || '-') + '</td>' +
+   '<td class="ltr">' + esc(r.target) + '</td>' +
+   '<td class="ltr">' + esc((r.protocol || 'tcp').toUpperCase()) + ' / ' + esc(r.port || 'ALL') + '</td>' +
+   '<td class="ltr" style="font-size:11px;max-width:180px;overflow:hidden;text-overflow:ellipsis">' + esc((r.resolved_ips || []).join(', ') || '-') + '</td>' +
+   '<td style="white-space:nowrap">' +
+    '<button class="btn btn-primary btn-sm" onclick="editRule(\'' + r.id + '\')" title="Edit">✏️</button> ' +
+    '<button class="btn btn-danger btn-sm" onclick="deleteRule(\'' + r.id + '\')" title="Delete">🗑️</button>' +
+   '</td>' +
+   '</tr>';
+ }).join('');
 }
 
 function editRule(id) {
-  api('/api/v1/rules').then(function(rules) {
-    if (!rules) return;
-    for (var i = 0; i < rules.length; i++) {
-      if (rules[i].id === id) {
-        var r = rules[i];
-        document.getElementById('editRuleId').value = r.id;
-        document.getElementById('editName').value = r.name || '';
-        document.getElementById('editTarget').value = r.target;
-        document.getElementById('editProto').value = r.protocol || 'tcp';
-        document.getElementById('editPort').value = r.port || '';
-        document.getElementById('editEnabled').checked = r.enabled;
-        showModal('editRuleModal');
-        return;
-      }
-    }
-  });
+ api('/api/v1/rules').then(function(rules) {
+  if (!rules) return;
+  for (var i = 0; i < rules.length; i++) {
+   if (rules[i].id === id) {
+    var r = rules[i];
+    document.getElementById('editRuleId').value = r.id;
+    document.getElementById('editName').value = r.name || '';
+    document.getElementById('editTarget').value = r.target;
+    document.getElementById('editProto').value = r.protocol || 'tcp';
+    document.getElementById('editPort').value = r.port || '';
+    document.getElementById('editEnabled').checked = r.enabled;
+    showModal('editRuleModal');
+    return;
+   }
+  }
+ });
 }
 
 async function saveEditRule() {
-  var id = document.getElementById('editRuleId').value;
-  var target = document.getElementById('editTarget').value;
-  if (!target) { showToast('مقصد را وارد کنید', 'warning'); return; }
-  var res = await fetch('/api/v1/rules', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF() },
-    body: JSON.stringify({
-      id: id,
-      name: document.getElementById('editName').value,
-      target: target,
-      protocol: document.getElementById('editProto').value,
-      port: document.getElementById('editPort').value,
-      enabled: document.getElementById('editEnabled').checked
-    })
-  });
-  if (res.ok) {
-    showToast('قانون با موفقیت ویرایش شد', 'success');
-    hideModal('editRuleModal');
-  } else {
-    showToast('خطا در ویرایش قانون', 'error');
-  }
-  loadRules();
+ var id = document.getElementById('editRuleId').value;
+ var target = document.getElementById('editTarget').value;
+ if (!target) { showToast('Destination is required', 'warning'); return; }
+ var res = await fetch('/api/v1/rules', {
+  method: 'PUT',
+  headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCSRF() },
+  body: JSON.stringify({
+   id: id,
+   name: document.getElementById('editName').value,
+   target: target,
+   protocol: document.getElementById('editProto').value,
+   port: document.getElementById('editPort').value,
+   enabled: document.getElementById('editEnabled').checked
+  })
+ });
+ if (res.ok) {
+  showToast('Rule successfully updated', 'success');
+  hideModal('editRuleModal');
+ } else {
+  showToast('Error in Edit Rule', 'error');
+ }
+ loadRules();
 }
 
 async function loadLogs() {
-  var logs = await api('/api/v1/logs');
-  if (!logs) return;
+ var logs = await api('/api/v1/logs');
+ if (!logs) return;
 
-  function renderRows(data, limit) {
-    if (!data || !data.length) return '<tr><td colspan="6" style="text-align:center;color:var(--text-dim)">موردی یافت نشد</td></tr>';
-    return data.slice(0, limit).map(function(l) {
-      var badge = l.action === 'DROP' ? 'badge-drop' : 'badge-bypass';
-      var domain = l.mismatch_alert
-        ? '<span class="badge badge-alert">مغایرت: ' + esc(l.matched_domain) + '</span>'
-        : esc(l.matched_domain || '-');
-      var actionBtn = '<button class="btn btn-success btn-sm" onclick="quickAllow(\'' + esc(l.dest_ip) + '\',\'' + esc(l.dest_port) + '\',\'' + esc(l.protocol) + '\')">+ باز کردن</button>';
-      if (l.mismatch_alert && l.matched_domain) {
-        var dn = l.matched_domain.replace(' (New DNS IP)','').replace(/ \(PTR:.*\)/,'');
-        actionBtn += ' <button class="btn btn-warning btn-sm" onclick="updateDomainRule(\'' + esc(dn) + '\',\'' + esc(l.dest_ip) + '\')">به‌روزرسانی DNS</button>';
-      }
-      return '<tr>' +
-        '<td class="ltr" style="font-size:11px">' + new Date(l.timestamp).toLocaleTimeString() + '</td>' +
-        '<td><span class="badge ' + badge + '">' + esc(l.action) + '</span></td>' +
-        '<td class="ltr">' + esc(l.source_name) + '</td>' +
-        '<td class="ltr">' + esc(l.dest_ip) + ':' + esc(l.dest_port) + '</td>' +
-        '<td class="ltr">' + domain + '</td>' +
-        '<td>' + actionBtn + '</td>' +
-        '</tr>';
-    }).join('');
-  }
+ function renderRows(data, limit) {
+  if (!data || !data.length) return '<tr><td colspan="6" style="text-align:center;color:var(--text-dim)">No entries found</td></tr>';
+  return data.slice(0, limit).map(function(l) {
+   var badge = l.action === 'DROP' ? 'badge-drop' : 'badge-bypass';
+   var domain = l.mismatch_alert
+    ? '<span class="badge badge-alert">Mismatch: ' + esc(l.matched_domain) + '</span>'
+    : esc(l.matched_domain || '-');
+   var actionBtn = '<button class="btn btn-success btn-sm" onclick="quickAllow(\'' + esc(l.dest_ip) + '\',\'' + esc(l.dest_port) + '\',\'' + esc(l.protocol) + '\')">+ Allow</button>';
+   if (l.mismatch_alert && l.matched_domain) {
+    var dn = l.matched_domain.replace(' (New DNS IP)','').replace(/ \(PTR:.*\)/,'');
+    actionBtn += ' <button class="btn btn-warning btn-sm" onclick="updateDomainRule(\'' + esc(dn) + '\',\'' + esc(l.dest_ip) + '\')">Refresh DNS</button>';
+   }
+   return '<tr>' +
+    '<td class="ltr" style="font-size:11px">' + new Date(l.timestamp).toLocaleTimeString() + '</td>' +
+    '<td><span class="badge ' + badge + '">' + esc(l.action) + '</span></td>' +
+    '<td class="ltr">' + esc(l.source_name) + '</td>' +
+    '<td class="ltr">' + esc(l.dest_ip) + ':' + esc(l.dest_port) + '</td>' +
+    '<td class="ltr">' + domain + '</td>' +
+    '<td>' + actionBtn + '</td>' +
+    '</tr>';
+  }).join('');
+ }
 
-  // Dashboard logs (last 5)
-  var dashBody = document.getElementById('dashLogsBody');
-  if (dashBody) dashBody.innerHTML = renderRows(logs, 5);
+ // Dashboard logs (last 5)
+ var dashBody = document.getElementById('dashLogsBody');
+ if (dashBody) dashBody.innerHTML = renderRows(logs, 5);
 
-  // Full logs table (last 100)
-  var logsBody = document.getElementById('logsBody');
-  if (logsBody) logsBody.innerHTML = renderRows(logs, 100);
+ // Full logs table (last 100)
+ var logsBody = document.getElementById('logsBody');
+ if (logsBody) logsBody.innerHTML = renderRows(logs, 100);
 
-  // Update badge
-  var dropCount = (logs || []).filter(function(l) { return l.action === 'DROP'; }).length;
-  document.getElementById('dropBadge').textContent = dropCount;
+ // Update badge
+ var dropCount = (logs || []).filter(function(l) { return l.action === 'DROP'; }).length;
+ document.getElementById('dropBadge').textContent = dropCount;
 }
 
 async function loadBans() {
-  var bans = await api('/api/v1/security/bans');
-  if (!bans) return;
-  var tbody = document.getElementById('bansBody');
-  if (!bans.length) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-dim)">موردی یافت نشد</td></tr>';
-    return;
-  }
-  tbody.innerHTML = bans.map(function(b) {
-    return '<tr>' +
-      '<td class="ltr">' + esc(b.ip) + '</td>' +
-      '<td>' + esc(b.reason) + '</td>' +
-      '<td class="ltr">' + new Date(b.expires_at).toLocaleString() + '</td>' +
-      '<td><button class="btn btn-primary btn-sm" onclick="unban(\'' + esc(b.ip) + '\')">رفع مسدودیت</button></td>' +
-      '</tr>';
-  }).join('');
+ var bans = await api('/api/v1/security/bans');
+ if (!bans) return;
+ var tbody = document.getElementById('bansBody');
+ if (!bans.length) {
+  tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-dim)">No entries found</td></tr>';
+  return;
+ }
+ tbody.innerHTML = bans.map(function(b) {
+  return '<tr>' +
+   '<td class="ltr">' + esc(b.ip) + '</td>' +
+   '<td>' + esc(b.reason) + '</td>' +
+   '<td class="ltr">' + new Date(b.expires_at).toLocaleString() + '</td>' +
+   '<td><button class="btn btn-primary btn-sm" onclick="unban(\'' + esc(b.ip) + '\')">Unban</button></td>' +
+   '</tr>';
+ }).join('');
 }
 
 async function loadTokens() {
-  var tokens = await api('/api/v1/security/tokens');
-  if (!tokens) return;
-  var tbody = document.getElementById('tokensBody');
-  if (!tokens.length) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-dim)">توکنی ثبت نشده</td></tr>';
-    return;
-  }
-  tbody.innerHTML = tokens.map(function(t) {
-    var cls = t.scope === 'admin' ? 'badge-admin' : 'badge-readonly';
-    return '<tr>' +
-      '<td>' + esc(t.name) + '</td>' +
-      '<td><span class="badge ' + cls + '">' + esc(t.scope) + '</span></td>' +
-      '<td class="ltr">' + new Date(t.created_at).toLocaleDateString() + '</td>' +
-      '<td><button class="btn btn-danger btn-sm" onclick="deleteToken(\'' + esc(t.id) + '\')">حذف</button></td>' +
-      '</tr>';
-  }).join('');
+ var tokens = await api('/api/v1/security/tokens');
+ if (!tokens) return;
+ var tbody = document.getElementById('tokensBody');
+ if (!tokens.length) {
+  tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-dim)">No tokens created</td></tr>';
+  return;
+ }
+ tbody.innerHTML = tokens.map(function(t) {
+  var cls = t.scope === 'admin' ? 'badge-admin' : 'badge-readonly';
+  return '<tr>' +
+   '<td>' + esc(t.name) + '</td>' +
+   '<td><span class="badge ' + cls + '">' + esc(t.scope) + '</span></td>' +
+   '<td class="ltr">' + new Date(t.created_at).toLocaleDateString() + '</td>' +
+   '<td><button class="btn btn-danger btn-sm" onclick="deleteToken(\'' + esc(t.id) + '\')">Delete</button></td>' +
+   '</tr>';
+ }).join('');
 }
 
 async function loadAudit() {
-  var entries = await api('/api/v1/security/audit');
-  if (!entries) return;
-  var tbody = document.getElementById('auditBody');
-  if (!entries.length) {
-    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-dim)">موردی یافت نشد</td></tr>';
-    return;
-  }
-  tbody.innerHTML = entries.slice(0, 50).map(function(e) {
-    return '<tr>' +
-      '<td class="ltr" style="font-size:11px">' + new Date(e.timestamp).toLocaleString() + '</td>' +
-      '<td><span class="badge badge-info">' + esc(e.event) + '</span></td>' +
-      '<td class="ltr">' + esc(e.client_ip) + '</td>' +
-      '<td>' + esc(e.username || '-') + '</td>' +
-      '<td class="ltr" style="font-size:11px">' + esc(e.detail || '') + '</td>' +
-      '</tr>';
-  }).join('');
+ var entries = await api('/api/v1/security/audit');
+ if (!entries) return;
+ var tbody = document.getElementById('auditBody');
+ if (!entries.length) {
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-dim)">No entries found</td></tr>';
+  return;
+ }
+ tbody.innerHTML = entries.slice(0, 50).map(function(e) {
+  return '<tr>' +
+   '<td class="ltr" style="font-size:11px">' + new Date(e.timestamp).toLocaleString() + '</td>' +
+   '<td><span class="badge badge-info">' + esc(e.event) + '</span></td>' +
+   '<td class="ltr">' + esc(e.client_ip) + '</td>' +
+   '<td>' + esc(e.username || '-') + '</td>' +
+   '<td class="ltr" style="font-size:11px">' + esc(e.detail || '') + '</td>' +
+   '</tr>';
+ }).join('');
 }
 
 // ===== Actions =====
 async function setMode(mode, ttl) {
-  var names = { strict: 'فعال‌سازی قوانین', bypass: 'باز موقت', disabled: 'غیرفعال‌سازی' };
-  var res = await post('/api/v1/mode', { mode: mode, ttl_minutes: ttl });
-  if (res && res.status === 'updated') {
-    showToast('حالت «' + names[mode] + '» با موفقیت فعال شد', 'success');
-  } else {
-    showToast('خطا در تغییر حالت', 'error');
-  }
-  refreshAll();
+ var names = { strict: 'Enable Rules (Strict)', bypass: 'Temporary Bypass', disabled: 'Disable' };
+ var res = await post('/api/v1/mode', { mode: mode, ttl_minutes: ttl });
+ if (res && res.status === 'updated') {
+  showToast('Mode «' + names[mode] + '» successfully activated', 'success');
+ } else {
+  showToast('Error changing mode', 'error');
+ }
+ refreshAll();
 }
 
 async function addRule() {
-  var name = document.getElementById('rName').value;
-  var target = document.getElementById('rTarget').value;
-  if (!target) { showToast('مقصد را وارد کنید', 'warning'); return; }
-  var res = await post('/api/v1/rules', {
-    name: name, target: target,
-    protocol: document.getElementById('rProto').value,
-    port: document.getElementById('rPort').value
-  });
-  if (res && res.id) {
-    showToast('قانون «' + (name || target) + '» اضافه شد', 'success');
-    document.getElementById('rName').value = '';
-    document.getElementById('rTarget').value = '';
-    document.getElementById('rPort').value = '';
-  } else {
-    showToast('خطا در افزودن قانون', 'error');
-  }
-  refreshAll();
+ var name = document.getElementById('rName').value;
+ var target = document.getElementById('rTarget').value;
+ if (!target) { showToast('Destination is required', 'warning'); return; }
+ var res = await post('/api/v1/rules', {
+  name: name, target: target,
+  protocol: document.getElementById('rProto').value,
+  port: document.getElementById('rPort').value
+ });
+ if (res && res.id) {
+  showToast('Rule «' + (name || target) + '» added', 'success');
+  document.getElementById('rName').value = '';
+  document.getElementById('rTarget').value = '';
+  document.getElementById('rPort').value = '';
+ } else {
+  showToast('Error in Add Rule', 'error');
+ }
+ refreshAll();
 }
 
 async function batchAddRules() {
-  var targets = document.getElementById('batchTargets').value;
-  if (!targets.trim()) { showToast('فهرست دامنه‌ها را وارد کنید', 'warning'); return; }
-  var res = await post('/api/v1/rules/batch', {
-    targets: targets,
-    protocol: document.getElementById('batchProto').value,
-    ports: document.getElementById('batchPorts').value
-  });
-  if (res && res.status === 'created') {
-    var el = document.getElementById('batchResult');
-    el.innerHTML = '<div style="padding:12px;background:rgba(16,185,129,.1);border:1px solid var(--green);border-radius:8px;font-size:13px">' +
-      '<strong style="color:var(--green)">✅ ' + res.created + ' قانون با موفقیت ایجاد و فعال شد</strong></div>';
-    showToast(res.created + ' قانون گروهی اضافه شد', 'success');
-    document.getElementById('batchTargets').value = '';
-  } else {
-    showToast('خطا در افزودن گروهی قوانین', 'error');
-  }
-  loadRules();
+ var targets = document.getElementById('batchTargets').value;
+ if (!targets.trim()) { showToast('Domain list is required', 'warning'); return; }
+ var res = await post('/api/v1/rules/batch', {
+  targets: targets,
+  protocol: document.getElementById('batchProto').value,
+  ports: document.getElementById('batchPorts').value
+ });
+ if (res && res.status === 'created') {
+  var el = document.getElementById('batchResult');
+  el.innerHTML = '<div style="padding:12px;background:rgba(16,185,129,.1);border:1px solid var(--green);border-radius:8px;font-size:13px">' +
+   '<strong style="color:var(--green)">✅ ' + res.created + ' Rule successfully Create and activated</strong></div>';
+  showToast(res.created + ' batch rules added', 'success');
+  document.getElementById('batchTargets').value = '';
+ } else {
+  showToast('Error adding batch rules', 'error');
+ }
+ loadRules();
 }
 
 async function toggleRule(id) {
-  var res = await post('/api/v1/rules/toggle?id=' + id, {});
-  if (res && res.status === 'toggled') showToast('وضعیت قانون تغییر کرد', 'success');
-  loadRules();
+ var res = await post('/api/v1/rules/toggle?id=' + id, {});
+ if (res && res.status === 'toggled') showToast('Status Rule changed', 'success');
+ loadRules();
 }
 
 async function deleteRule(id) {
-  var res = await del('/api/v1/rules?id=' + id);
-  if (res && res.status === 'deleted') showToast('قانون حذف شد', 'success');
-  loadRules();
+ var res = await del('/api/v1/rules?id=' + id);
+ if (res && res.status === 'deleted') showToast('Rule deleted', 'success');
+ loadRules();
 }
 
 async function quickAllow(ip, port, proto) {
-  var res = await post('/api/v1/rules', {
-    name: 'Quick: ' + ip, target: ip,
-    protocol: (proto || 'tcp').toLowerCase(), port: port || ''
-  });
-  if (res && res.id) showToast('IP ' + ip + ' به لیست سفید اضافه شد', 'success');
-  refreshAll();
+ var res = await post('/api/v1/rules', {
+  name: 'Quick: ' + ip, target: ip,
+  protocol: (proto || 'tcp').toLowerCase(), port: port || ''
+ });
+ if (res && res.id) showToast('IP ' + ip + ' whitelisted', 'success');
+ refreshAll();
 }
 
 async function updateDomainRule(domain, newIP) {
-  var rules = await api('/api/v1/rules');
-  if (!rules) return;
-  for (var i = 0; i < rules.length; i++) {
-    if (rules[i].target === domain) {
-      await post('/api/v1/rules/toggle?id=' + rules[i].id, {});
-      await post('/api/v1/rules/toggle?id=' + rules[i].id, {});
-      break;
-    }
+ var rules = await api('/api/v1/rules');
+ if (!rules) return;
+ for (var i = 0; i < rules.length; i++) {
+  if (rules[i].target === domain) {
+   await post('/api/v1/rules/toggle?id=' + rules[i].id, {});
+   await post('/api/v1/rules/toggle?id=' + rules[i].id, {});
+   break;
   }
-  await post('/api/v1/rules/sync-dns', {});
-  showToast('قانون دامنه «' + domain + '» به‌روزرسانی شد', 'success');
-  refreshAll();
+ }
+ await post('/api/v1/rules/sync-dns', {});
+ showToast('Rule Domain «' + domain + '» refreshed', 'success');
+ refreshAll();
 }
 
 async function syncDNS() {
-  var res = await post('/api/v1/rules/sync-dns', {});
-  if (res && res.status === 'synced') showToast('DNS با موفقیت همگام‌سازی شد', 'success');
-  else showToast('خطا در همگام‌سازی DNS', 'error');
-  refreshAll();
+ var res = await post('/api/v1/rules/sync-dns', {});
+ if (res && res.status === 'synced') showToast('DNS successfully synced', 'success');
+ else showToast('Error in Sync DNS', 'error');
+ refreshAll();
 }
 
 async function clearLogs() {
-  var res = await del('/api/v1/logs');
-  if (res && res.status === 'cleared') {
-    showToast('لاگ‌ها با موفقیت پاک شدند', 'success');
-  } else {
-    showToast('خطا در پاک‌سازی لاگ‌ها', 'error');
-  }
-  // Force refresh the logs display
-  await loadLogs();
-  // Also update dashboard logs
-  var logs = await api('/api/v1/logs');
-  var dashBody = document.getElementById('dashLogsBody');
-  if (dashBody) dashBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-dim)">موردی یافت نشد</td></tr>';
-  var logsBody = document.getElementById('logsBody');
-  if (logsBody) logsBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-dim)">موردی یافت نشد</td></tr>';
+ var res = await del('/api/v1/logs');
+ if (res && res.status === 'cleared') {
+  showToast('Logs cleared successfully', 'success');
+ } else {
+  showToast('Error clearing logs', 'error');
+ }
+ // Force refresh the logs display
+ await loadLogs();
+ // Also update dashboard logs
+ var logs = await api('/api/v1/logs');
+ var dashBody = document.getElementById('dashLogsBody');
+ if (dashBody) dashBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-dim)">No entries found</td></tr>';
+ var logsBody = document.getElementById('logsBody');
+ if (logsBody) logsBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-dim)">No entries found</td></tr>';
 }
 
 async function runTest() {
-  var target = document.getElementById('tTarget').value;
-  if (!target) { showToast('مقصد را وارد کنید', 'warning'); return; }
-  var res = await post('/api/v1/test', {
-    target: target,
-    protocol: document.getElementById('tProto').value,
-    port: document.getElementById('tPort').value
-  });
-  if (res) {
-    var el = document.getElementById('testResult');
-    if (res.allowed) {
-      el.innerHTML = '<div style="padding:16px; background:rgba(16,185,129,.1); border:1px solid var(--green); border-radius:10px;">' +
-        '<strong style="color:var(--green)">✅ اتصال موفق</strong><br>' +
-        '<span class="ltr" style="font-size:12px">IP: ' + esc(res.resolved_ip) + ' | Latency: ' + res.latency_ms + 'ms</span></div>';
-      showToast('اتصال با موفقیت برقرار شد', 'success');
-    } else {
-      el.innerHTML = '<div style="padding:16px; background:rgba(239,68,68,.1); border:1px solid var(--red); border-radius:10px;">' +
-        '<strong style="color:var(--red)">❌ اتصال ناموفق</strong><br>' +
-        '<span class="ltr" style="font-size:12px">' + esc(res.error || 'timeout') + ' | IP: ' + esc(res.resolved_ip || '-') + '</span></div>';
-      showToast('اتصال برقرار نشد', 'error');
-    }
+ var target = document.getElementById('tTarget').value;
+ if (!target) { showToast('Destination is required', 'warning'); return; }
+ var res = await post('/api/v1/test', {
+  target: target,
+  protocol: document.getElementById('tProto').value,
+  port: document.getElementById('tPort').value
+ });
+ if (res) {
+  var el = document.getElementById('testResult');
+  if (res.allowed) {
+   el.innerHTML = '<div style="padding:16px; background:rgba(16,185,129,.1); border:1px solid var(--green); border-radius:10px;">' +
+    '<strong style="color:var(--green)">✅ Connection Successful</strong><br>' +
+    '<span class="ltr" style="font-size:12px">IP: ' + esc(res.resolved_ip) + ' | Latency: ' + res.latency_ms + 'ms</span></div>';
+   showToast('Connection successful', 'success');
+  } else {
+   el.innerHTML = '<div style="padding:16px; background:rgba(239,68,68,.1); border:1px solid var(--red); border-radius:10px;">' +
+    '<strong style="color:var(--red)">❌ Connection Failed</strong><br>' +
+    '<span class="ltr" style="font-size:12px">' + esc(res.error || 'timeout') + ' | IP: ' + esc(res.resolved_ip || '-') + '</span></div>';
+   showToast('Connection failed', 'error');
   }
+ }
 }
 
 async function unban(ip) {
-  var res = await del('/api/v1/security/bans/' + ip);
-  showToast('IP ' + ip + ' از لیست مسدود شده‌ها حذف شد', 'success');
-  loadBans();
+ var res = await del('/api/v1/security/bans/' + ip);
+ showToast('IP ' + ip + ' unbanned', 'success');
+ loadBans();
 }
 
 async function createToken() {
-  var name = document.getElementById('tokName').value;
-  if (!name) { showToast('نام توکن را وارد کنید', 'warning'); return; }
-  var res = await post('/api/v1/security/tokens', {
-    name: name, scope: document.getElementById('tokScope').value
-  });
-  if (res && res.api_token) {
-    hideModal('tokenModal');
-    var box = document.getElementById('newTokenBox');
-    box.style.display = 'block';
-    box.innerHTML = '<strong style="color:var(--green)">✅ توکن ایجاد شد!</strong><br>' +
-      '<span style="font-size:11px;color:var(--text-dim)">این توکن فقط یک‌بار نمایش داده می‌شود:</span><br>' +
-      '<code class="ltr" style="display:block; margin-top:8px; padding:8px; background:rgba(0,0,0,.3); border-radius:6px; word-break:break-all; user-select:all">' + esc(res.api_token) + '</code>';
-    showToast('توکن API با موفقیت ایجاد شد', 'success');
-    document.getElementById('tokName').value = '';
-    loadTokens();
-  } else {
-    showToast('خطا در ایجاد توکن', 'error');
-  }
+ var name = document.getElementById('tokName').value;
+ if (!name) { showToast('Token Name is required', 'warning'); return; }
+ var res = await post('/api/v1/security/tokens', {
+  name: name, scope: document.getElementById('tokScope').value
+ });
+ if (res && res.api_token) {
+  hideModal('tokenModal');
+  var box = document.getElementById('newTokenBox');
+  box.style.display = 'block';
+  box.innerHTML = '<strong style="color:var(--green)">✅ Token created!</strong><br>' +
+   '<span style="font-size:11px;color:var(--text-dim)">This token is shown only once:</span><br>' +
+   '<code class="ltr" style="display:block; margin-top:8px; padding:8px; background:rgba(0,0,0,.3); border-radius:6px; word-break:break-all; user-select:all">' + esc(res.api_token) + '</code>';
+  showToast('API token created successfully', 'success');
+  document.getElementById('tokName').value = '';
+  loadTokens();
+ } else {
+  showToast('Error creating token', 'error');
+ }
 }
 
 async function deleteToken(id) {
-  await del('/api/v1/security/tokens/' + id);
-  showToast('توکن حذف شد', 'success');
-  loadTokens();
+ await del('/api/v1/security/tokens/' + id);
+ showToast('Token deleted', 'success');
+ loadTokens();
 }
 
 async function changePassword() {
-  var user = document.getElementById('pwUser').value;
-  var oldPw = document.getElementById('pwOld').value;
-  var newPw = document.getElementById('pwNew').value;
-  if (!user || !oldPw || !newPw) { showToast('همه فیلدها را پر کنید', 'warning'); return; }
-  if (newPw.length < 8) { showToast('رمز جدید باید حداقل ۸ کاراکتر باشد', 'warning'); return; }
-  var res = await post('/api/v1/security/password', {
-    username: user, old_password: oldPw, new_password: newPw
-  });
-  if (res && res.status === 'password_changed') {
-    showToast('رمز عبور با موفقیت تغییر کرد', 'success');
-    document.getElementById('pwOld').value = '';
-    document.getElementById('pwNew').value = '';
-  } else {
-    showToast('خطا در تغییر رمز عبور', 'error');
-  }
+ var user = document.getElementById('pwUser').value;
+ var oldPw = document.getElementById('pwOld').value;
+ var newPw = document.getElementById('pwNew').value;
+ if (!user || !oldPw || !newPw) { showToast('Please fill all fields', 'warning'); return; }
+ if (newPw.length < 8) { showToast('New password must be at least 8 characters', 'warning'); return; }
+ var res = await post('/api/v1/security/password', {
+  username: user, old_password: oldPw, new_password: newPw
+ });
+ if (res && res.status === 'password_changed') {
+  showToast('Password successfully changed', 'success');
+  document.getElementById('pwOld').value = '';
+  document.getElementById('pwNew').value = '';
+ } else {
+  showToast('Error in Change Password', 'error');
+ }
 }
 
 async function exportRules() {
-  var res = await api('/api/v1/export');
-  if (!res) return;
-  var blob = new Blob([JSON.stringify(res, null, 2)], { type: 'application/json' });
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement('a');
-  a.href = url; a.download = 'egress-rules.json'; a.click();
-  URL.revokeObjectURL(url);
-  showToast('فایل قوانین دانلود شد', 'success');
+ var res = await api('/api/v1/export');
+ if (!res) return;
+ var blob = new Blob([JSON.stringify(res, null, 2)], { type: 'application/json' });
+ var url = URL.createObjectURL(blob);
+ var a = document.createElement('a');
+ a.href = url; a.download = 'egress-rules.json'; a.click();
+ URL.revokeObjectURL(url);
+ showToast('Rules file downloaded', 'success');
 }
 
 async function importRules(input) {
-  var file = input.files[0];
-  if (!file) return;
-  try {
-    var text = await file.text();
-    var data = JSON.parse(text);
-    var res = await post('/api/v1/import', data);
-    if (res && res.status === 'imported') {
-      showToast('قوانین با موفقیت بازیابی شد (' + res.rules_count + ' قانون)', 'success');
-    } else {
-      showToast('خطا در بازیابی قوانین', 'error');
-    }
-    loadRules();
-  } catch(e) {
-    showToast('فایل JSON نامعتبر است', 'error');
+ var file = input.files[0];
+ if (!file) return;
+ try {
+  var text = await file.text();
+  var data = JSON.parse(text);
+  var res = await post('/api/v1/import', data);
+  if (res && res.status === 'imported') {
+   showToast('Rules imported successfully (' + res.rules_count + ' rules)', 'success');
+  } else {
+   showToast('Error importing rules', 'error');
   }
-  input.value = '';
+  loadRules();
+ } catch(e) {
+  showToast('Invalid JSON file', 'error');
+ }
+ input.value = '';
 }
 
 async function logout() {
-  await post('/logout', {});
-  window.location.href = '/login';
+ await post('/logout', {});
+ window.location.href = '/login';
 }
 
 // ===== Auto Refresh =====
@@ -971,18 +971,18 @@ var autoRefreshInterval = null;
 var autoRefreshOn = true;
 
 function toggleAutoRefresh() {
-  var btn = document.getElementById('autoRefreshBtn');
-  if (autoRefreshOn) {
-    clearInterval(autoRefreshInterval);
-    autoRefreshOn = false;
-    btn.innerHTML = '▶️ خودکار';
-    showToast('به‌روزرسانی خودکار غیرفعال شد', 'info');
-  } else {
-    autoRefreshInterval = setInterval(loadLogs, 5000);
-    autoRefreshOn = true;
-    btn.innerHTML = '⏸️ خودکار';
-    showToast('به‌روزرسانی خودکار فعال شد', 'info');
-  }
+ var btn = document.getElementById('autoRefreshBtn');
+ if (autoRefreshOn) {
+  clearInterval(autoRefreshInterval);
+  autoRefreshOn = false;
+  btn.innerHTML = '▶️ Auto';
+  showToast('Auto-refresh disabled', 'info');
+ } else {
+  autoRefreshInterval = setInterval(loadLogs, 5000);
+  autoRefreshOn = true;
+  btn.innerHTML = '⏸️ Auto';
+  showToast('Refresh Auto activated', 'info');
+ }
 }
 
 // ===== Init =====

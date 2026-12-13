@@ -1,11 +1,11 @@
 package api
 
 const loginPageHTML = `<!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ورود — کنترلر فایروال</title>
+<title>Login — Egress Firewall Controller</title>
 <style>
 :root {
   --bg: #0b1120; --card: #151f32; --border: #1e2d4a;
@@ -217,13 +217,13 @@ input:focus {
 <div class="login-card">
   <div class="logo">
     <div class="logo-icon">🛡️</div>
-    <h1>کنترلر فایروال خروجی</h1>
-    <p>برای ادامه وارد شوید</p>
+    <h1>Egress Firewall Controller</h1>
+    <p>Sign in to continue</p>
   </div>
 
   <form id="loginForm" onsubmit="return handleLogin(event)">
     <div class="form-group">
-      <label>نام کاربری</label>
+      <label>Username</label>
       <div class="input-wrap">
         <span class="icon">👤</span>
         <input type="text" id="username" autocomplete="username" required autofocus placeholder="admin">
@@ -231,7 +231,7 @@ input:focus {
     </div>
 
     <div class="form-group">
-      <label>رمز عبور</label>
+      <label>Password</label>
       <div class="input-wrap">
         <span class="icon">🔒</span>
         <input type="password" id="password" autocomplete="current-password" required placeholder="••••••••">
@@ -239,13 +239,13 @@ input:focus {
     </div>
 
     <button type="submit" class="btn-login" id="loginBtn">
-      <span id="btnText">ورود به سیستم</span>
+      <span id="btnText">Sign In</span>
       <div class="loading" id="btnLoading"></div>
     </button>
 
     <div class="error-msg" id="errorMsg">
       <span>❌</span>
-      <span id="errorText">نام کاربری یا رمز عبور اشتباه است</span>
+      <span id="errorText">Invalid username or password</span>
     </div>
 
     <div class="warning-msg" id="warningMsg">
@@ -254,7 +254,7 @@ input:focus {
     </div>
 
     <div class="attempts-info" id="attemptsInfo" style="display:none">
-      <span>تعداد تلاش‌های ناموفق: <strong id="attemptCount">0</strong> از 4</span>
+      <span>Failed attempts: <strong id="attemptCount">0</strong> of 4</span>
       <div class="attempts-bar">
         <div class="fill" id="attemptsFill" style="width:0%;background:var(--green)"></div>
       </div>
@@ -262,7 +262,7 @@ input:focus {
   </form>
 
   <div class="footer">
-    Egress Firewall Controller v2.0 | مبتنی بر NFLOG + SQLite
+    Egress Firewall Controller v2.0 | powered by NFLOG + SQLite
   </div>
 </div>
 
@@ -308,24 +308,24 @@ async function handleLogin(e) {
     if (res.status === 429) {
       locked = true;
       document.getElementById('warningText').textContent =
-        'به دلیل تلاش‌های ناموفق، IP شما مسدود شد. لطفاً بعداً تلاش کنید.';
+        'Your IP has been blocked due to failed attempts. Please try again later.';
       document.getElementById('warningMsg').classList.add('show');
       document.getElementById('loginBtn').disabled = true;
-      document.getElementById('loginBtn').textContent = 'مسدود شده';
+      document.getElementById('loginBtn').textContent = 'Blocked';
     } else if (failCount >= 3) {
       document.getElementById('errorText').textContent =
-        'نام کاربری یا رمز عبور اشتباه است. ' + (4 - failCount) + ' تلاش باقی مانده.';
+        'Invalid username or password. ' + (4 - failCount) + ' attempts remaining.';
       document.getElementById('errorMsg').classList.add('show');
     } else {
       document.getElementById('errorText').textContent =
-        'نام کاربری یا رمز عبور اشتباه است.';
+        'Invalid username or password.';
       document.getElementById('errorMsg').classList.add('show');
     }
   } catch(ex) {
     document.getElementById('btnText').style.display = 'block';
     document.getElementById('btnLoading').style.display = 'none';
     document.getElementById('loginBtn').disabled = false;
-    document.getElementById('errorText').textContent = 'خطا در ارتباط با سرور';
+    document.getElementById('errorText').textContent = 'Connection error';
     document.getElementById('errorMsg').classList.add('show');
   }
 

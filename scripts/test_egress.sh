@@ -119,7 +119,7 @@ curl -s -X DELETE "$BASE_URL/api/v1/security/bans/127.0.0.1" \
     -H "X-CSRF-Token: $CSRF" > /dev/null 2>&1 || true
 
 # =============================================================================
-log_check "۱: سلامت سرویس کنترلر و بارگذاری قوانین iptables"
+log_check "1: Controller health and iptables rules loaded"
 # =============================================================================
 
 # 1a. Probe endpoint (no auth needed)
@@ -164,7 +164,7 @@ else
 fi
 
 # =============================================================================
-log_check "۲: مسدود بودن پیش‌فرض ترافیک خروجی از کانتینر کلاینت"
+log_check "2: Default outbound traffic blocking from client"
 # =============================================================================
 
 # 2a. Try to reach example.com from client — should time out
@@ -189,7 +189,7 @@ fi
 
 
 # =============================================================================
-log_check "۳: ثبت بسته مسدودشده در ماژول تله‌متری NFLOG"
+log_check "3: Dropped packets recorded in NFLOG telemetry"
 # =============================================================================
 
 # 3a. Generate some blocked traffic first
@@ -224,7 +224,7 @@ else
 fi
 
 # =============================================================================
-log_check "۴: باز کردن دسترسی از طریق REST API و اتصال مجدد کلاینت"
+log_check "4: Open access via REST API and client reconnection"
 # =============================================================================
 
 # 4a. Add rule to allow example.com
@@ -289,7 +289,7 @@ else
 fi
 
 # =============================================================================
-log_check "۵: عملکرد حالت Bypass موقت با تایمر بازگشت"
+log_check "5: Temporary Bypass mode with return timer"
 # =============================================================================
 
 # 5a. Activate Bypass mode with 1 minute TTL
@@ -372,7 +372,7 @@ else
 fi
 
 # =============================================================================
-log_check "۶: عملکرد سیستم ضد Brute-Force"
+log_check "6: Anti Brute-Force system"
 # =============================================================================
 
 # 6a. Make 6+ failed login attempts from same IP

@@ -1,53 +1,52 @@
-# راهنمای راه‌اندازی Docker — Egress Firewall Controller
+# Docker Deployment Guide — Egress Firewall Controller
 
-## فهرست مطالب
-1. [پیش‌نیازها](#1-پیش‌نیازها)
-2. [بیلد ایمیج اصلی](#2-بیلد-ایمیج-اصلی)
-3. [راه‌اندازی با Docker Compose](#3-راه‌اندازی-با-docker-compose)
-4. [محیط تست (Test Environment)](#4-محیط-تست)
-5. [ساختار فایل‌ها](#5-ساختار-فایل‌ها)
-6. [عیب‌یابی](#6-عیب‌یابی)
+## Table of Contents
+1. [Prerequisites](#1-prerequisites)
+2. [Building the Image](#2-building-the-image)
+3. [Docker Compose Setup](#3-docker-compose-setup)
+4. [Test Environment](#4-test-environment)
+5. [Project Structure](#5-project-structure)
+6. [Troubleshooting](#6-troubleshooting)
 
 ---
 
-## 1. پیش‌نیازها
+## 1. Prerequisites
 
-| ابزار | نسخه |
+| Tool | Version |
 |---|---|
 | Docker | 24.0+ |
 | Docker Compose | v2.0+ |
-| Go (فقط برای بیلد) | 1.23+ |
+| Go (for build only) | 1.23+ |
 
 ---
 
-## 2. بیلد ایمیج اصلی
+## 2. Building the Image
 
-### روش ۱: بیلد با Dockerfile اصلی (چندمرحله‌ای)
+### Option 1: Build with Main Dockerfile (Multi-stage)
 
 ```bash
-# از ریشه پروژه
 docker build -t egress-controller:latest .
 ```
 
-این Dockerfile دو مرحله دارد:
-1. **مرحله Builder:** کامپایل باینری Go (بدون CGo)
-2. **مرحله Runtime:** ایمیج Alpine با iptables و باینری نهایی
+This Dockerfile has two stages:
+1. **Builder stage:** Compiles the Go binary (no CGo)
+2. **Runtime stage:** Alpine image with iptables and the final binary
 
-### روش ۲: بیلد دستی باینری + Dockerfile ساده
+### Option 2: Manual Binary Build + Simple Dockerfile
 
-اگر Go روی سیستم نصب دارید:
+If Go is installed on your system:
 
 ```bash
-# کراس‌کامپایل برای لینوکس
+# Cross-compile for Linux
 GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-s -w" -o egress-ctrl-linux .
 
-# سپس ایمیج بسازید
+# Build the image
 docker build -f Dockerfile.test -t egress-controller:latest .
 ```
 
-> **نکته:** `Dockerfile.test` از باینری pre-built استفاده می‌کند (نیازی به image گولنگ در build نیست).
+> **Note:** `Dockerfile.test` uses a pre-built binary (no Go builder image needed).
 
-### روش ۳: بیلد با Docker Compose
+### Option 3: Build with Docker Compose
 
 ```bash
 docker compose build
@@ -55,9 +54,9 @@ docker compose build
 
 ---
 
-## 3. راه‌اندازی با Docker Compose
+## 3. Docker Compose Setup
 
-### فایل `docker-compose.yml` (پروداکشن)
+### `docker-compose.yml` (Production)
 
 ```yaml
 version: "3.8"
@@ -73,9 +72,8 @@ services:
       FW_DATA_PATH: /data/egress.db
       FW_ADMIN_USER: admin
       FW_ADMIN_PASS: "YourStrongPassword123!"
-      FW_ADMIN_PASS_FILE: /run/secrets/fw_admin_pass   # اختیاری (Docker Secrets)
+      FW_ADMIN_PASS_FILE: /run/secrets/fw_admin_pass
       FW_ALLOWED_IPS: "127.0.0.1/32,172.16.0.0/12,10.0.0.0/8"
-      # FW_TRUSTED_PROXIES: "172.19.0.1"  # اگر پشت Nginx هستید
     ports:
       - "9090:9090"
     volumes:
@@ -86,12 +84,11 @@ services:
     tmpfs:
       - /tmp
 
-  # کانتینرهای Odoo با اشتراک شبکه فایروال
-  # odoo_web:
-  #   image: odoo:17
-  #   network_mode: "service:egress_fw"
-  #   depends_on:
-  #     - egress_fw
+  odoo_web:
+    image: odoo:17
+    network_mode: "service:egress_fw"
+    depends_on:
+      - egress_fw
 
 networks:
   egress_net:
@@ -101,25 +98,25 @@ volumes:
   egress_data:
 ```
 
-### راه‌اندازی
+### Getting Started
 
 ```bash
 docker compose up -d --build
 ```
 
-### متغیرهای محیطی
+### Environment Variables
 
-| متغیر | پیش‌فرض | توضیح |
+| Variable | Default | Description |
 |---|---|---|
-| `FW_DATA_PATH` | `/data/egress.db` | مسیر دیتابیس SQLite |
-| `FW_ADMIN_USER` | `admin` | نام کاربری ادمین |
-| `FW_ADMIN_PASS` | `changeme` | رمز عبور ادمین |
-| `FW_ADMIN_PASS_FILE` | — | مسیر فایل Docker Secret برای رمز |
-| `FW_ALLOWED_IPS` | `127.0.0.1/32,172.16.0.0/12,10.0.0.0/8` | IPهای مجاز دسترسی به پنل/API |
-| `FW_TRUSTED_PROXIES` | — | IP پروکسی‌های مورد اعتماد (برای X-Real-IP) |
-| `FW_LISTEN_ADDR` | `:9090` | آدرس و پورت گوش‌دهنده |
+| `FW_DATA_PATH` | `/data/egress.db` | SQLite database path |
+| `FW_ADMIN_USER` | `admin` | Admin username |
+| `FW_ADMIN_PASS` | `changeme` | Admin password |
+| `FW_ADMIN_PASS_FILE` | — | Docker Secret path for password |
+| `FW_ALLOWED_IPS` | `127.0.0.1/32,172.16.0.0/12` | Allowed IPs for panel/API |
+| `FW_TRUSTED_PROXIES` | — | Trusted proxy IPs (for X-Real-IP) |
+| `FW_LISTEN_ADDR` | `:9090` | Listen address |
 
-### Docker Secrets (روش امن‌تر)
+### Docker Secrets (More Secure)
 
 ```bash
 echo "YourStrongPassword123!" > ./secrets/fw_admin_pass.txt
@@ -140,118 +137,118 @@ secrets:
 
 ---
 
-## 4. محیط تست
+## 4. Test Environment
 
-### اجرا
+### Run
 
 ```bash
 docker compose -f docker-compose.test.yml up -d --build
 ```
 
-### کانتینرهای محیط تست
+### Test Environment Containers
 
-| کانتینر | نقش |
+| Container | Role |
 |---|---|
-| `test_egress_fw` | کنترلر فایروال (پورت 9090) |
-| `test_ubuntu_client` | کلاینت شبیه‌ساز Odoo (network namespace مشترک) |
+| `test_egress_fw` | Firewall controller (port 9090) |
+| `test_ubuntu_client` | Odoo simulator (shared network namespace) |
 
-### اطلاعات دسترسی
+### Access Credentials
 
-| مورد | مقدار |
+| Item | Value |
 |---|---|
-| آدرس پنل | `http://127.0.0.1:9090` |
-| نام کاربری | `admin` |
-| رمز عبور | `TestPass123!` |
+| Panel URL | `http://127.0.0.1:9090` |
+| Username | `admin` |
+| Password | `TestPass123!` |
 
-### اجرای تست خودکار
+### Running Automated Tests
 
 ```bash
-chmod +x test_egress.sh
-./test_egress.sh
+chmod +x scripts/test_egress.sh
+./scripts/test_egress.sh
 ```
 
-### پاکسازی محیط تست
+### Cleaning Up Test Environment
 
 ```bash
 docker compose -f docker-compose.test.yml down -v
 ```
 
-### رفع مشکل DNS در محیط تست
+### Fixing DNS Issues in Test Environment
 
-اگر DNS کار نمی‌کرد (`Could not resolve host`):
+If DNS is not working (`Could not resolve host`):
 
 ```bash
-# بررسی اشتراک network namespace
+# Check shared network namespace
 docker exec test_ubuntu_client ip link show | grep eth
 
-# اگر eth0 نبود، کل محیط را بازسازی کنید:
+# If eth0 is missing, recreate the environment:
 docker compose -f docker-compose.test.yml down
 docker compose -f docker-compose.test.yml up -d --build
 ```
 
-> **مهم:** فقط `restart` کافی نیست. حتماً `down` و سپس `up` اجرا کنید.
+> **Important:** Just `restart` is not enough. Always run `down` then `up`.
 
 ---
 
-## 5. ساختار فایل‌ها
+## 5. Project Structure
 
 ```
-egress-controller/
-├── main.go                      نقطه ورود
-├── go.mod / go.sum
+egress-firewall-controller/
+├── main.go                         Entry point
 ├── internal/
-│   ├── store/store.go           ذخیره‌سازی SQLite
-│   ├── security/security.go     امنیت (session, brute-force, rate-limit)
-│   ├── firewall/manager.go      موتور iptables + NFLOG
-│   ├── telemetry/sniffer.go     دریافت بسته‌ها از NFLOG
+│   ├── store/store.go              SQLite storage (WAL)
+│   ├── security/security.go        Session, CSRF, Rate-Limiter, Brute-Force
+│   ├── firewall/manager.go         iptables engine + NFLOG
+│   ├── telemetry/sniffer.go        NFLOG packet listener
 │   └── api/
-│       ├── server.go            REST API + middleware
-│       └── login.go             صفحه لاگین
-├── web/index.html               داشبورد وب
-├── Dockerfile                   ایمیج چندمرحله‌ای (بیلد کامل)
-├── Dockerfile.test              ایمیج با باینری pre-built
-├── Dockerfile.client            ایمیج کلاینت تست
-├── docker-compose.yml           محیط پروداکشن
-├── docker-compose.test.yml      محیط تست
-├── test_egress.sh               اسکریپت تست E2E
-├── unban.sh                     پاکسازی IPهای بن شده
-└── docs/
-    ├── DOCKER_GUIDE.md          این فایل
-    └── API_GUIDE.md             راهنمای API و پنل
+│       ├── server.go               REST API + middleware
+│       └── login.go                Login page
+├── web/index.html                  Web dashboard (embedded)
+├── docs/
+│   ├── DOCKER_GUIDE.md             This file
+│   └── API_GUIDE.md                API & panel guide
+├── scripts/
+│   ├── test_egress.sh              E2E test suite
+│   └── unban.sh                    Unban helper
+├── Dockerfile                      Multi-stage build
+├── Dockerfile.test                 Pre-built binary image
+├── Dockerfile.client               Test client image
+├── docker-compose.yml              Production
+└── docker-compose.test.yml         Test environment
 ```
 
 ---
 
-## 6. عیب‌یابی
+## 6. Troubleshooting
 
-### مشکل: `dmesg` در کانتینر کار نمی‌کند
-**راه‌حل:** از NFLOG استفاده می‌شود (نیازی به `dmesg` نیست). فقط `NET_ADMIN` کافی است.
+### Issue: `dmesg` does not work in container
+**Solution:** NFLOG is used instead (no `dmesg` needed). Only `NET_ADMIN` is required.
 
-### مشکل: `fatal error: deadlock` در SQLite
-**راه‌حل:** فایل‌های دیتابیس را حذف و ری‌استارت کنید:
+### Issue: `fatal error: deadlock` in SQLite
+**Solution:** Delete database files and restart:
 ```bash
 docker exec egress_fw rm -f /data/egress.db*
 docker restart egress_fw
 ```
 
-### مشکل: لاگین موفق نیست (IP banned)
-**راه‌حل:** اسکریپت `unban.sh` را اجرا کنید:
+### Issue: Login fails (IP banned)
+**Solution:** Run the `unban.sh` script:
 ```bash
-./unban.sh
+./scripts/unban.sh
 ```
 
-### مشکل: ترافیک IPv6 از فایروال عبور می‌کند
-**راه‌حل:** `ip6tables` به صورت خودکار در حالت Strict ترافیک IPv6 را مسدود می‌کند.
+### Issue: IPv6 traffic bypasses the firewall
+**Solution:** `ip6tables` automatically blocks IPv6 traffic in Strict mode.
 
-### مشکل: کانتینر Odoo به اینترنت دسترسی ندارد
-**بررسی:**
+### Issue: Odoo container cannot access the internet
+**Check:**
 ```bash
-# آیا network namespace مشترک است؟
+# Is the network namespace shared?
 docker exec odoo_web ip link show | grep eth
 
-# آیا قوانین iptables اعمال شده؟
+# Are iptables rules applied?
 docker exec egress_fw iptables -L EGRESS_CTRL -n -v
 
-# آیا DNS کار می‌کند؟
+# Is DNS working?
 docker exec odoo_web nslookup google.com
 ```

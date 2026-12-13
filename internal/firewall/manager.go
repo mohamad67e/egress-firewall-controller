@@ -88,7 +88,7 @@ func (m *Manager) ApplyRules() error {
 
 	st := m.store.GetState()
 
-	// بستن کامل ترافیک خروجی IPv6 برای جلوگیری از دور زدن قوانین IPv4
+	// Block all IPv6 outbound traffic to prevent IPv4 rule bypass
 	_ = exec.Command("ip6tables", "-F", "OUTPUT").Run()
 	_ = exec.Command("ip6tables", "-A", "OUTPUT", "-o", "lo", "-j", "ACCEPT").Run()
 	_ = exec.Command("ip6tables", "-A", "OUTPUT", "-m", "conntrack", "--ctstate", "ESTABLISHED,RELATED", "-j", "ACCEPT").Run()
@@ -96,7 +96,7 @@ func (m *Manager) ApplyRules() error {
 		_ = exec.Command("ip6tables", "-A", "OUTPUT", "-j", "DROP").Run()
 	}
 
-	// ایجاد زنجیره اختصاصی IPv4 و اتصال به OUTPUT و FORWARD
+	// Create dedicated IPv4 chain and attach to OUTPUT and FORWARD
 	_ = exec.Command("iptables", "-N", chainName).Run()
 	for _, parent := range []string{"OUTPUT", "FORWARD"} {
 		if err := exec.Command("iptables", "-C", parent, "-j", chainName).Run(); err != nil {
@@ -112,14 +112,14 @@ func (m *Manager) ApplyRules() error {
 		return nil
 	}
 
-	// قوانین پایه ارتباطات داخلی و DNS (با لاگ NFLOG برای DNS)
+	// Base rules for internal communication and DNS (with NFLOG for DNS)
 	baseRules := [][]string{
 		{"-A", chainName, "-o", "lo", "-j", "ACCEPT"},
 		{"-A", chainName, "-m", "conntrack", "--ctstate", "ESTABLISHED,RELATED", "-j", "ACCEPT"},
 		{"-A", chainName, "-d", "172.16.0.0/12", "-j", "ACCEPT"},
 		{"-A", chainName, "-d", "10.0.0.0/8", "-j", "ACCEPT"},
 		{"-A", chainName, "-d", "192.168.0.0/16", "-j", "ACCEPT"},
-		// DNS با لاگ برای تشخیص مغایرت و عیب‌یابی
+		// DNS with logging for mismatch detection and debugging
 		{"-A", chainName, "-p", "udp", "--dport", "53", "-j", "NFLOG", "--nflog-group", fmt.Sprintf("%d", NFLogGroupBypass), "--nflog-prefix", "EGRESS_DNS", "--nflog-range", "64"},
 		{"-A", chainName, "-p", "udp", "--dport", "53", "-j", "ACCEPT"},
 		{"-A", chainName, "-p", "tcp", "--dport", "53", "-j", "NFLOG", "--nflog-group", fmt.Sprintf("%d", NFLogGroupBypass), "--nflog-prefix", "EGRESS_DNS", "--nflog-range", "64"},
@@ -131,7 +131,7 @@ func (m *Manager) ApplyRules() error {
 		}
 	}
 
-	// حالت Bypass: ارسال بسته‌های جدید به گروه 101 در NFLOG (حالت Discovery) و اجازه عبور
+	// Bypass mode: send NEW packets to NFLOG group 101 (Discovery) and allow
 	if st.Mode == store.ModeBypass {
 		_ = exec.Command("iptables", "-A", chainName, "-m", "conntrack", "--ctstate", "NEW",
 			"-m", "limit", "--limit", "30/min",
@@ -140,7 +140,7 @@ func (m *Manager) ApplyRules() error {
 		return exec.Command("iptables", "-A", chainName, "-j", "ACCEPT").Run()
 	}
 
-	// اعمال قوانین لیست سفید کاربر
+	// Apply user whitelist rules
 	for _, r := range st.Rules {
 		if !r.Enabled {
 			continue
@@ -168,13 +168,13 @@ func (m *Manager) ApplyRules() error {
 		}
 	}
 
-	// ارسال ۶۴ بایت اول بسته‌های مسدودشده به سوکت NFLOG گروه 100 برای پارس در Go
+	// Send first 64 bytes of dropped packets to NFLOG group 100 for Go parsing
 	_ = exec.Command("iptables", "-A", chainName,
 		"-m", "limit", "--limit", "120/min", "--limit-burst", "30",
 		"-j", "NFLOG", "--nflog-group", fmt.Sprintf("%d", NFLogGroupDrop),
 		"--nflog-prefix", "EGRESS_DROP", "--nflog-range", "64").Run()
 
-	// مسدودسازی نهایی بسته
+	// Final packet drop
 	return exec.Command("iptables", "-A", chainName, "-j", "DROP").Run()
 }
 
@@ -199,7 +199,7 @@ func TestConnection(protocol, target, port string) (bool, string, int64, error) 
 	return true, resolvedStr, elapsed, nil
 }
 
-// CheckDomainMismatch تشخیص دقیق مغایرت IP دامنه در مقابل مسدود بودن پورت
+// CheckDomainMismatch detects domain IP mismatch vs port blocking
 func (m *Manager) CheckDomainMismatch(blockedIP string) (string, bool) {
 	st := m.store.GetState()
 	if dom, ok := st.KnownDomainIP[blockedIP]; ok {
