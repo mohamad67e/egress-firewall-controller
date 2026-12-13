@@ -1,0 +1,30 @@
+# Binaries
+egress-ctrl
+egress-ctrl-linux
+*.exe
+*.tar.gz
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data
+*.db
+*.db-shm
+*.db-wal
+*.json.tmp
+/data/
+
+# Go
+vendor/
+
+# Secrets
+secrets/
+*.pem
+*.key
+.env

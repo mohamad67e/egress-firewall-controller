@@ -1,0 +1,43 @@
+version: "3.8"
+
+services:
+  egress_fw:
+    build: .
+    container_name: egress_fw
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    environment:
+      FW_DATA_PATH: /data/state.json
+      FW_ADMIN_USER: admin
+      FW_ADMIN_PASS: changeme       # Change this!
+      FW_BASIC_USER: monitor        # Optional Basic Auth for monitoring tools
+      FW_BASIC_PASS: secret
+      FW_ALLOWED_IPS: "127.0.0.1/32,172.16.0.0/12,10.0.0.0/8"
+      # FW_TRUSTED_PROXIES: "172.19.0.1"  # Uncomment if behind Nginx
+    ports:
+      - "9090:9090"
+    volumes:
+      - egress_data:/data
+    networks:
+      - egress_net
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  # کانتینر کلاینت اوبونتو متصل به کارت شبکه فایروال (شبیه‌ساز کانتینر Odoo)
+  ubuntu_client:
+    image: ubuntu:24.04
+    container_name: test_ubuntu_client
+    network_mode: "service:egress_fw"
+    depends_on:
+      - egress_fw
+    command: >
+      bash -c "apt-get update && apt-get install -y -qq curl dnsutils netcat-openbsd iputils-ping && tail -f /dev/null"
+
+networks:
+  egress_net:
+    driver: bridge
+
+volumes:
+  egress_data:

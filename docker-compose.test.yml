@@ -1,0 +1,44 @@
+version: "3.8"
+
+services:
+  test_egress_fw:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    container_name: test_egress_fw
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    environment:
+      FW_DATA_PATH: /data/egress.db
+      FW_ADMIN_USER: admin
+      FW_ADMIN_PASS: "TestPass123!"
+      FW_BASIC_USER: admin
+      FW_BASIC_PASS: "TestPass123!"
+      FW_ALLOWED_IPS: "127.0.0.1/32,172.16.0.0/12,10.0.0.0/8"
+    ports:
+      - "9090:9090"
+    volumes:
+      - test_fw_data:/data
+    networks:
+      - test_net
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  test_ubuntu_client:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    container_name: test_ubuntu_client
+    network_mode: "service:test_egress_fw"
+    depends_on:
+      - test_egress_fw
+    restart: unless-stopped
+
+networks:
+  test_net:
+    driver: bridge
+
+volumes:
+  test_fw_data:
