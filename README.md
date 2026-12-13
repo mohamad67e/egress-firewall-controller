@@ -29,99 +29,178 @@
 
 ### System Overview
 
-```mermaid
-flowchart TB
-    subgraph Docker_Host ["Docker Host"]
-        subgraph Egress_Firewall ["🔥 Egress Firewall Container"]
-            Go["Go Application"]
-            IPTables["iptables<br/>EGRESS_CTRL Chain"]
-            NFLOG["NFLOG Socket<br/>Groups 100/101"]
-            SQLite[("SQLite<br/>egress.db")]
-            WebUI["Web Panel<br/>:9090"]
-        end
-
-        subgraph App_Containers ["Application Containers"]
-            Odoo1["Odoo Web"]
-            Odoo2["Odoo Cron"]
-            Other["Other Services"]
-        end
-
-        Internet["🌐 Internet"]
-    end
-
-    Odoo1 -->|"network_mode:<br/>service:egress_fw"| Egress_Firewall
-    Odoo2 -->|"network_mode:<br/>service:egress_fw"| Egress_Firewall
-    Other -->|"network_mode:<br/>service:egress_fw"| Egress_Firewall
-
-    Go --> IPTables
-    Go --> SQLite
-    Go --> WebUI
-    NFLOG --> Go
-
-    IPTables -->|"ACCEPT<br/>(whitelisted)"| Internet
-    IPTables -->|"DROP<br/>+ NFLOG log"| NFLOG
-    IPTables -->|"IPv6 DROP"| Internet
-
-    Admin["👤 Admin"] -->|"http://:9090"| WebUI
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        🖥️ Docker Host                            │
+│                                                                 │
+│  ┌───────────────────────────────────────────────────────────┐  │
+│  │              🔥 Egress Firewall Container                  │  │
+│  │                                                           │  │
+│  │   ┌─────────────┐    ┌──────────────┐    ┌────────────┐  │  │
+│  │   │ Go App      │───▶│ iptables     │───▶│ 🌐 Internet │  │  │
+│  │   │ (Controller)│    │ EGRESS_CTRL  │    └────────────┘  │  │
+│  │   └──────┬──────┘    └──────┬───────┘                    │  │
+│  │          │                  │                             │  │
+│  │   ┌──────▼──────┐    ┌──────▼───────┐                    │  │
+│  │   │ SQLite      │    │ NFLOG Socket │                    │  │
+│  │   │ egress.db   │    │ Groups 100/  │                    │  │
+│  │   └─────────────┘    │ 101          │                    │  │
+│  │                      └──────────────┘                    │  │
+│  │   ┌─────────────┐                                       │  │
+│  │   │ Web Panel   │◀──── 👤 Admin (http://:9090)           │  │
+│  │   │ :9090       │                                       │  │
+│  │   └─────────────┘                                       │  │
+│  └───────────────────────────────────────────────────────────┘  │
+│          ▲                                                      │
+│          │ network_mode: "service:egress_fw"                    │
+│          │ (shared network namespace)                           │
+│  ┌───────┴────────────────────────────────────────────────┐     │
+│  │           📦 Application Containers                     │     │
+│  │  ┌────────────┐  ┌────────────┐  ┌──────────────────┐  │     │
+│  │  │ Odoo Web   │  │ Odoo Cron  │  │ Other Services   │  │     │
+│  │  └────────────┘  └────────────┘  └──────────────────┘  │     │
+│  └────────────────────────────────────────────────────────┘     │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
 ### Packet Flow
 
-```mermaid
-flowchart LR
-    Packet["📤 Outgoing<br/>Packet"] --> Chain{"EGRESS_CTRL<br/>Chain"}
-
-    Chain -->|"Loopback"| ACCEPT["✅ ACCEPT"]
-    Chain -->|"Established<br/>/ Related"| ACCEPT
-    Chain -->|"Private IP<br/>10/8, 172.16/12"| ACCEPT
-    Chain -->|"DNS Port 53"| DNS["📝 NFLOG Group 101<br/>EGRESS_DNS"] --> ACCEPT
-    Chain -->|"Whitelisted<br/>Rule Match"| ACCEPT
-
-    Chain -->|"Strict Mode"| DROP_CHECK{"Match?"}
-    DROP_CHECK -->|"No Match"| NFLOG_DROP["📝 NFLOG Group 100<br/>EGRESS_DROP"] --> DROP["❌ DROP"]
-
-    Chain -->|"Bypass Mode"| NFLOG_BYPASS["📝 NFLOG Group 101<br/>EGRESS_BYPASS"] --> ACCEPT_ALL["✅ ACCEPT ALL"]
+```
+    📤 Outgoing Packet
+           │
+           ▼
+   ┌───────────────┐
+   │  EGRESS_CTRL  │
+   │    Chain      │
+   └───────┬───────┘
+           │
+     ┌─────┴─────────────────────────────────────────┐
+     │              Rule Matching                     │
+     │                                                │
+     │  ┌──────────────┐     ┌──────────────────┐    │
+     │  │ lo (loopback)│────▶│ ✅ ACCEPT         │    │
+     │  └──────────────┘     └──────────────────┘    │
+     │  ┌──────────────┐     ┌──────────────────┐    │
+     │  │ Established/ │────▶│ ✅ ACCEPT         │    │
+     │  │ Related      │     └──────────────────┘    │
+     │  └──────────────┘                              │
+     │  ┌──────────────┐     ┌──────────────────┐    │
+     │  │ Private IPs  │────▶│ ✅ ACCEPT         │    │
+     │  │ 10/8,172.16/12│    └──────────────────┘    │
+     │  └──────────────┘                              │
+     │  ┌──────────────┐     ┌──────────┐            │
+     │  │ DNS Port 53  │────▶│ 📝 NFLOG │──▶ ✅ ACCEPT│
+     │  └──────────────┘     │ Group 101│            │
+     │                       └──────────┘            │
+     │  ┌──────────────┐     ┌──────────────────┐    │
+     │  │ Whitelisted  │────▶│ ✅ ACCEPT         │    │
+     │  │ Rule Match   │     └──────────────────┘    │
+     │  └──────────────┘                              │
+     │                                                │
+     │  ──── No Match ────▶ Strict Mode               │
+     │                       ┌──────────┐   ┌───────┐ │
+     │                       │ 📝 NFLOG │──▶│ ❌DROP │ │
+     │                       │ Group 100│   └───────┘ │
+     │                       └──────────┘             │
+     │                                                │
+     │  ──── No Match ────▶ Bypass Mode               │
+     │                       ┌──────────┐             │
+     │                       │ 📝 NFLOG │──▶ ✅ ACCEPT│
+     │                       │ Group 101│             │
+     │                       └──────────┘             │
+     └────────────────────────────────────────────────┘
 ```
 
 ### NFLOG Telemetry Pipeline
 
-```mermaid
-flowchart LR
-    Kernel["Linux Kernel<br/>Netfilter"] -->|"NFLOG<br/>Netlink Socket"| Listener1["Listener<br/>Group 100<br/>(DROP)"]
-    Kernel -->|"NFLOG<br/>Netlink Socket"| Listener2["Listener<br/>Group 101<br/>/BYPASS+DNS)"]
-
-    Listener1 --> Parser["Packet Parser<br/>IPv4 Header"]
-    Listener2 --> Parser
-
-    Parser --> Resolver["DNS Mismatch<br/>Detector"]
-    Resolver --> RingBuffer["Ring Buffer<br/>2000 entries"]
-    RingBuffer --> API["REST API<br/>/api/v1/logs"]
-    API --> Dashboard["Web Panel<br/>Telemetry Tab"]
+```
+┌─────────────────┐
+│  Linux Kernel    │
+│  Netfilter       │
+└────────┬────────┘
+         │  NFLOG (Netlink Socket)
+    ┌────┴─────────────────────┐
+    │                          │
+    ▼                          ▼
+┌────────────┐          ┌────────────┐
+│ Listener   │          │ Listener   │
+│ Group 100  │          │ Group 101  │
+│ (DROP)     │          │ (BYPASS/   │
+│            │          │  DNS)      │
+└─────┬──────┘          └─────┬──────┘
+      │                       │
+      └───────────┬───────────┘
+                  ▼
+        ┌─────────────────┐
+        │ Packet Parser   │
+        │ IPv4 Header     │
+        │ (SRC, DST,      │
+        │  PROTO, DPORT)  │
+        └────────┬────────┘
+                 ▼
+        ┌─────────────────┐
+        │ DNS Mismatch    │
+        │ Detector        │
+        └────────┬────────┘
+                 ▼
+        ┌─────────────────┐
+        │ Ring Buffer     │
+        │ 2000 entries    │
+        └────────┬────────┘
+                 ▼
+        ┌─────────────────┐
+        │ REST API        │
+        │ /api/v1/logs    │
+        └────────┬────────┘
+                 ▼
+        ┌─────────────────┐
+        │ Web Panel       │
+        │ Telemetry Tab   │
+        └─────────────────┘
 ```
 
 ### Security Layers
 
-```mermaid
-flowchart TB
-    Request["🌐 Incoming Request"] --> IPCheck{"IP Whitelist<br/>FW_ALLOWED_IPS"}
-    IPCheck -->|"Not Allowed"| Forbidden["❌ 403 Forbidden"]
-    IPCheck -->|"Allowed"| BanCheck{"IP Banned?"}
-
-    BanCheck -->|"Yes"| Banned["🚫 429 Too Many Requests"]
-    BanCheck -->|"No"| RateLimit{"Rate Limiter<br/>60 req/min"}
-
-    RateLimit -->|"Exceeded"| TooMany["🚫 429 Too Many Requests"]
-    RateLimit -->|"OK"| Auth{"Authentication"}
-
-    Auth -->|"Bearer Token"| TokenAuth["Token Validation<br/>SHA-256"]
-    Auth -->|"Session Cookie"| SessionAuth["Session Validation<br/>HttpOnly + SameSite"]
-    Auth -->|"None"| Unauthorized["❌ 401 Unauthorized"]
-
-    TokenAuth -->|"Valid"| CSRF{"CSRF Check<br/>(state-changing only)"}
-    SessionAuth -->|"Valid"| CSRF
-
-    CSRF -->|"Valid"| Handler["✅ Request Handler"]
-    CSRF -->|"Invalid"| CSRFError["❌ 403 CSRF Mismatch"]
+```
+   🌐 Incoming Request
+           │
+           ▼
+   ┌───────────────────┐     Not Allowed     ┌─────────────────┐
+   │ IP Whitelist       │────────────────────▶│ ❌ 403 Forbidden│
+   │ FW_ALLOWED_IPS     │                     └─────────────────┘
+   └─────────┬─────────┘
+             │ Allowed
+             ▼
+   ┌───────────────────┐     Yes             ┌─────────────────┐
+   │ IP Banned?         │────────────────────▶│ 🚫 429 Banned   │
+   │ (Brute-Force)      │                     └─────────────────┘
+   └─────────┬─────────┘
+             │ No
+             ▼
+   ┌───────────────────┐     Exceeded        ┌─────────────────┐
+   │ Rate Limiter       │────────────────────▶│ 🚫 429 Too Many │
+   │ 60 req/min         │                     └─────────────────┘
+   └─────────┬─────────┘
+             │ OK
+             ▼
+   ┌───────────────────┐
+   │ Authentication     │
+   │                    │
+   │  • Bearer Token    │──▶ SHA-256 Validation
+   │  • Session Cookie  │──▶ Session Validation
+   │  • None            │──▶ ❌ 401 Unauthorized
+   └─────────┬─────────┘
+             │ Valid
+             ▼
+   ┌───────────────────┐     Invalid         ┌─────────────────┐
+   │ CSRF Check         │────────────────────▶│ ❌ 403 CSRF     │
+   │ (POST/PUT/DELETE)  │                     └─────────────────┘
+   └─────────┬─────────┘
+             │ Valid
+             ▼
+   ┌───────────────────┐
+   │ ✅ Request Handler │
+   └───────────────────┘
 ```
 
 ---
@@ -179,17 +258,35 @@ volumes:
 
 ### How It Works
 
-```mermaid
-flowchart TB
-    subgraph Network ["test_net (Bridge)"]
-        FW["🔥 test_egress_fw<br/>eth0: 172.x.x.2<br/>iptables + NFLOG"]
-        Client["📦 test_ubuntu_client<br/>shares same network<br/>namespace as FW"]
-    end
-
-    Client -->|"All outbound traffic<br/>goes through"| FW
-    FW -->|"iptables rules<br/>EGRESS_CTRL"| Internet["🌐 Internet"]
-
-    Browser["👤 Browser"] -->|":9090"| FW
+```
+┌──────────────────────────────────────────────────┐
+│              test_net (Bridge Network)            │
+│                                                  │
+│  ┌──────────────────────────────────────────┐   │
+│  │  🔥 test_egress_fw                        │   │
+│  │  eth0: 172.x.x.2                          │   │
+│  │  ┌──────────────┐  ┌───────────────────┐  │   │
+│  │  │ Go App       │  │ iptables          │  │   │
+│  │  │ (Controller) │─▶│ EGRESS_CTRL       │──┼───┼──▶ 🌐 Internet
+│  │  └──────────────┘  └───────────────────┘  │   │
+│  │  ┌──────────────┐  ┌───────────────────┐  │   │
+│  │  │ SQLite       │  │ NFLOG             │  │   │
+│  │  │ egress.db    │  │ Groups 100/101    │  │   │
+│  │  └──────────────┘  └───────────────────┘  │   │
+│  │  ┌──────────────┐                         │   │
+│  │  │ Web Panel    │◀─── 👤 Browser :9090    │   │
+│  │  └──────────────┘                         │   │
+│  └──────────────────────────────────────────┘   │
+│                    ▲                             │
+│                    │ network_mode:               │
+│                    │ "service:test_egress_fw"    │
+│                    │ (shared network namespace)  │
+│  ┌─────────────────┴───────────────────────┐    │
+│  │  📦 test_ubuntu_client                   │    │
+│  │  (simulates Odoo)                        │    │
+│  │  All outbound traffic goes through FW    │    │
+│  └─────────────────────────────────────────┘    │
+└──────────────────────────────────────────────────┘
 ```
 
 **Key Points:**
@@ -335,31 +432,50 @@ volumes:
 
 ### Network Architecture
 
-```mermaid
-flowchart TB
-    subgraph Egress_Net ["egress_net (Bridge)"]
-        FW["🔥 egress_fw<br/>eth0: 172.x.x.2<br/>:9090"]
-
-        subgraph Controlled ["Controlled (network_mode: service)"]
-            Odoo1["odoo_web"]
-            Odoo2["odoo_cron"]
-        end
-
-        subgraph Uncontrolled ["Uncontrolled (normal network)"]
-            Nginx["nginx"]
-            DB["postgresql"]
-            Redis["redis"]
-        end
-    end
-
-    Odoo1 -->|"All outbound<br/>traffic"| FW
-    Odoo2 -->|"All outbound<br/>traffic"| FW
-
-    FW -->|"iptables<br/>EGRESS_CTRL"| Internet["🌐 Internet"]
-    Nginx --> Internet
-    DB --> Internal["Internal only"]
-
-    Admin["👤 Admin"] -->|":9090"| FW
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    egress_net (Bridge Network)                   │
+│                                                                 │
+│  ┌───────────────────────────────────────────────────────────┐  │
+│  │  🔥 egress_fw                                             │  │
+│  │  eth0: 172.x.x.2    :9090                                │  │
+│  │  ┌──────────────┐  ┌───────────────────┐  ┌───────────┐  │  │
+│  │  │ Go App       │  │ iptables          │  │ Web Panel │  │  │
+│  │  │ (Controller) │─▶│ EGRESS_CTRL       │  │ :9090     │  │  │
+│  │  └──────────────┘  └────────┬──────────┘  └───────────┘  │  │
+│  └─────────────────────────────┼─────────────────────────────┘  │
+│                                │                                │
+│           ┌────────────────────┼────────────────────┐           │
+│           │                    │                    │           │
+│  ┌────────┴───────┐  ┌────────┴───────┐  ┌────────┴───────┐   │
+│  │ Protected      │  │ Protected      │  │ Protected      │   │
+│  │ (network_mode: │  │ (network_mode: │  │ (network_mode: │   │
+│  │  service:      │  │  service:      │  │  service:      │   │
+│  │  egress_fw)    │  │  egress_fw)    │  │  egress_fw)    │   │
+│  │                │  │                │  │                │   │
+│  │ ┌────────────┐ │  │ ┌────────────┐ │  │ ┌────────────┐ │   │
+│  │ │ Odoo Web   │ │  │ │ Odoo Cron  │ │  │ │ Other Apps │ │   │
+│  │ └────────────┘ │  │ └────────────┘ │  │ └────────────┘ │   │
+│  └────────────────┘  └────────────────┘  └────────────────┘   │
+│           │                    │                    │           │
+│           └────────────────────┼────────────────────┘           │
+│                                │                                │
+│                        All outbound traffic                     │
+│                        goes through firewall                    │
+│                                │                                │
+│                                ▼                                │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │  Unprotected (normal network, NOT controlled)             │  │
+│  │  ┌────────────┐  ┌────────────┐  ┌────────────┐          │  │
+│  │  │ Nginx      │  │ PostgreSQL │  │ Redis      │          │  │
+│  │  │ :80, :443  │  │ internal   │  │ internal   │          │  │
+│  │  └────────────┘  └────────────┘  └────────────┘          │  │
+│  └──────────────────────────────────────────────────────────┘  │
+│                                │                                │
+└────────────────────────────────┼────────────────────────────────┘
+                                 │
+                                 ▼
+                          🌐 Internet
 ```
 
 ### Container Configuration Guide
