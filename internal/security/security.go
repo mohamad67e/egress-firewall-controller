@@ -269,7 +269,7 @@ func (b *BruteForceProtector) ListBans() []Ban {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	now := time.Now()
-	var result []Ban
+	result := make([]Ban, 0)
 	for ip, ban := range b.bans {
 		if now.Before(ban.ExpiresAt) {
 			result = append(result, ban)

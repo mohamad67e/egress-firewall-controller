@@ -143,7 +143,7 @@ func (c *Collector) handlePacket(payload []byte, action string) {
 	if names, err := net.LookupAddr(srcIP); err == nil && len(names) > 0 {
 		srcName = names[0]
 	} else if srcIP == "127.0.0.1" {
-		srcName = "shared-namespace (odoo_web/cron)"
+		srcName = "shared-namespace"
 	}
 
 	matchedDomain, mismatchAlert := c.fw.CheckDomainMismatch(dstIP)
@@ -175,7 +175,7 @@ func (c *Collector) handlePacket(payload []byte, action string) {
 func (c *Collector) GetLogs(filterAction string) []PacketLog {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	var res []PacketLog
+	res := make([]PacketLog, 0)
 	for i := len(c.logs) - 1; i >= 0; i-- {
 		if filterAction == "" || c.logs[i].Action == filterAction {
 			res = append(res, c.logs[i])
