@@ -80,7 +80,7 @@ When running third-party Docker images, custom ERP modules, or untrusted microse
 │  ┌───────┴───────────────────────────────────────────────┐     │
 │  │           📦 Application Containers                   │     │
 │  │  ┌────────────┐  ┌────────────┐  ┌─────────────────┐  │     │
-│  │  │ Odoo Web   │  │ Odoo Cron  │  │ Other Services  │  │     │
+│  │  │ App Web    │  │ app Cron   │  │ Other Services  │  │     │
 │  │  └────────────┘  └────────────┘  └─────────────────┘  │     │
 │  └───────────────────────────────────────────────────────┘     │
 └────────────────────────────────────────────────────────────────┘
@@ -230,7 +230,7 @@ When running third-party Docker images, custom ERP modules, or untrusted microse
 
 ## 📦 Production Deployment (`docker-compose.yml`)
 
-To protect any existing application stack (e.g., Odoo, web apps, background workers), attach them to the firewall container's network namespace using `network_mode: "service:egress_fw"` and expose application ports on the `egress_fw` service:
+To protect any existing application stack (e.g., app, web apps, background workers), attach them to the firewall container's network namespace using `network_mode: "service:egress_fw"` and expose application ports on the `egress_fw` service:
 
 ```yaml
 version: "3.8"
@@ -263,9 +263,9 @@ services:
     tmpfs:
       - /tmp
 
-  odoo_web:
-    image: odoo:17.0
-    container_name: odoo_web
+  app_web:
+    image: app:17.0
+    container_name: app_web
     network_mode: "service:egress_fw"    # Routes all traffic through egress_fw
     depends_on:
       - egress_fw
@@ -319,7 +319,7 @@ services:
     tmpfs:
       - /tmp
 
-  # ─── Simulated Application Container (like Odoo) ───
+  # ─── Simulated Application Container (like app) ───
   test_ubuntu_client:
     build:
       context: .
@@ -365,7 +365,7 @@ volumes:
 │                    │ (shared network namespace)  │
 │  ┌─────────────────┴────────────────────────┐    │
 │  │  📦 test_ubuntu_client                   │    │
-│  │  (simulates Odoo)                        │    │
+│  │  (simulates app)                        │    │
 │  │  All outbound traffic goes through FW    │    │
 │  └──────────────────────────────────────────┘    │
 └──────────────────────────────────────────────────┘
@@ -477,7 +477,7 @@ open http://127.0.0.1:9090
 # Add rules for required services (batch):
 # Textarea:
 #   sample.com
-#   registry.odoo.com
+#   registry.app.com
 # Ports: 443
 ```
 
@@ -492,7 +492,7 @@ docker compose up -d
 docker exec egress_fw iptables -L EGRESS_CTRL -n -v
 
 # Test from protected container
-docker exec odoo_web curl -I https://sample.com
+docker exec app_web curl -I https://sample.com
 
 # Check telemetry
 curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:9090/api/v1/logs

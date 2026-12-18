@@ -1,4 +1,4 @@
-# مرحله ۱: بیلد باینری کنترلر فایروال با Go
+# Stage 1: Build firewall controller binary with Go
 FROM golang:1.23-bookworm AS builder
 
 WORKDIR /app
@@ -8,7 +8,7 @@ RUN go mod download || true
 COPY . .
 RUN go mod tidy && CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /usr/local/bin/egress-ctrl .
 
-# مرحله ۲: ایمیج نهایی بر پایه Ubuntu 24.04 همراه با ابزارهای تست شبکه
+# Stage 2: Final image based on Ubuntu 24.04 with network testing tools
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive

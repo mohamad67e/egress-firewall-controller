@@ -84,11 +84,15 @@ services:
     tmpfs:
       - /tmp
 
-  odoo_web:
-    image: odoo:17
+  test_ubuntu_client:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    container_name: test_ubuntu_client
     network_mode: "service:egress_fw"
     depends_on:
       - egress_fw
+    restart: unless-stopped
 
 networks:
   egress_net:
@@ -147,10 +151,10 @@ docker compose -f docker-compose.test.yml up -d --build
 
 ### Test Environment Containers
 
-| Container | Role |
-|---|---|
-| `test_egress_fw` | Firewall controller (port 9090) |
-| `test_ubuntu_client` | Odoo simulator (shared network namespace) |
+| Container | Role                                     |
+|---|------------------------------------------|
+| `test_egress_fw` | Firewall controller (port 9090)          |
+| `test_ubuntu_client` | Sample Ubuntu (shared network namespace) |
 
 ### Access Credentials
 
@@ -240,15 +244,15 @@ docker restart egress_fw
 ### Issue: IPv6 traffic bypasses the firewall
 **Solution:** `ip6tables` automatically blocks IPv6 traffic in Strict mode.
 
-### Issue: Odoo container cannot access the internet
+### Issue: test_ubuntu_client container cannot access the internet
 **Check:**
 ```bash
 # Is the network namespace shared?
-docker exec odoo_web ip link show | grep eth
+docker exec test_ubuntu_client ip link show | grep eth
 
 # Are iptables rules applied?
 docker exec egress_fw iptables -L EGRESS_CTRL -n -v
 
 # Is DNS working?
-docker exec odoo_web nslookup google.com
+docker exec test_ubuntu_client nslookup google.com
 ```

@@ -25,7 +25,7 @@ services:
     tmpfs:
       - /tmp
 
-  # Ubuntu client container sharing firewall network (Odoo container simulator)
+  # Ubuntu client container sharing firewall network (Sample container simulator)
   ubuntu_client:
     image: ubuntu:24.04
     container_name: test_ubuntu_client
